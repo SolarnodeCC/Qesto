@@ -2,7 +2,7 @@
  * Requirement: ADR-040 (KB vector pipeline) — kb:sync CLI argument contract.
  */
 import { describe, expect, it } from 'vitest'
-import { parseKbSyncCliArgs } from '../../scripts/kb-sync-cli'
+import { DEFAULT_KB_SYNC_ENDPOINT, kbSyncHeaders, parseKbSyncCliArgs } from '../../scripts/kb-sync-cli'
 
 describe('kb-sync CLI argument parsing', () => {
   it('defaults to sync when CI passes only --delete', () => {
@@ -31,5 +31,25 @@ describe('kb-sync CLI argument parsing', () => {
       cmd: 'reset',
       hasDeleteFlag: true,
     })
+  })
+})
+
+describe('kb-sync upload target + auth headers', () => {
+  // workers.dev is disabled (wrangler.toml workers_dev = false); the old default
+  // URL stopped resolving and every KB upload failed silently.
+  it('defaults to the production API origin, not workers.dev', () => {
+    expect(DEFAULT_KB_SYNC_ENDPOINT).toBe('https://qesto.cc/api/admin/kb-sync')
+    expect(DEFAULT_KB_SYNC_ENDPOINT).not.toContain('workers.dev')
+  })
+
+  it('authenticates with x-admin-key alone when no Access token is configured', () => {
+    expect(kbSyncHeaders('k'.repeat(32))).toEqual({ 'x-admin-key': 'k'.repeat(32), 'Content-Type': 'application/json' })
+  })
+
+  it('adds Cloudflare Access headers only when both are set', () => {
+    const h = kbSyncHeaders('key', 'id', 'secret')
+    expect(h['cf-access-client-id']).toBe('id')
+    expect(h['cf-access-client-secret']).toBe('secret')
+    expect(kbSyncHeaders('key', 'id', '')['cf-access-client-id']).toBeUndefined()
   })
 })

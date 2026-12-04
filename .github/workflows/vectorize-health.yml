@@ -25,6 +25,10 @@ concurrency:
 jobs:
   health:
     runs-on: ubuntu-latest
+    # Secrets live in the `automation` environment (no reviewers, main only).
+    # These jobs used to run without an environment, so they could not see the
+    # Cloudflare token scoped to `production` and every sync silently failed.
+    environment: automation
     timeout-minutes: 10
     steps:
       - name: Checkout code
