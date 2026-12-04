@@ -30,6 +30,27 @@ interface FileChange {
 const MANIFEST_FILE = '.kb-sync-manifest.json';
 const KB_DIR = 'knowledge-base';
 const BATCH_SIZE = 200;
+/**
+ * Production API origin. The former default (qesto-api.<account>.workers.dev)
+ * stopped resolving when workers.dev was disabled (wrangler.toml DD-28), which
+ * silently broke every KB upload. Override with KB_SYNC_ENDPOINT for staging.
+ */
+export const DEFAULT_KB_SYNC_ENDPOINT = 'https://qesto.cc/api/admin/kb-sync';
+
+/**
+ * Request headers for the KB admin write endpoint. The endpoint authenticates
+ * with `x-admin-key` alone (routes/admin.ts: /kb-sync* uses x-admin-key);
+ * Cloudflare Access service-token headers are sent only when configured, for
+ * deployments that put /api/admin behind Access.
+ */
+export function kbSyncHeaders(adminKey: string, clientId?: string, clientSecret?: string): Record<string, string> {
+  const headers: Record<string, string> = { 'x-admin-key': adminKey, 'Content-Type': 'application/json' };
+  if (clientId && clientSecret) {
+    headers['cf-access-client-id'] = clientId;
+    headers['cf-access-client-secret'] = clientSecret;
+  }
+  return headers;
+}
 
 export function parseKbSyncCliArgs(args: string[]): { cmd: string; hasDeleteFlag: boolean } {
   return {
@@ -182,10 +203,10 @@ async function uploadVectors(
   const clientId = process.env.CF_ACCESS_CLIENT_ID;
   const clientSecret = process.env.CF_ACCESS_CLIENT_SECRET;
   const adminKey = process.env.KB_ADMIN_KEY;
-  const endpoint = process.env.KB_SYNC_ENDPOINT || 'https://qesto-api.oostelaar.workers.dev/api/admin/kb-sync';
+  const endpoint = process.env.KB_SYNC_ENDPOINT || DEFAULT_KB_SYNC_ENDPOINT;
 
-  if (!clientId || !clientSecret || !adminKey) {
-    throw new Error('Missing Cloudflare Access credentials (CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET, KB_ADMIN_KEY)');
+  if (!adminKey) {
+    throw new Error('Missing KB_ADMIN_KEY (must match the KB_ADMIN_KEY secret on the API)');
   }
 
   console.log(`\n⬆️  Uploading ${vectors.length} vector(s)...`);
@@ -202,12 +223,7 @@ async function uploadVectors(
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'cf-access-client-id': clientId,
-          'cf-access-client-secret': clientSecret,
-          'x-admin-key': adminKey,
-          'Content-Type': 'application/json',
-        },
+        headers: kbSyncHeaders(adminKey, clientId, clientSecret),
         body: JSON.stringify(batch),
       });
 
@@ -285,10 +301,10 @@ async function deleteVectors(vectorIds: string[]): Promise<{ success: number; fa
   const clientId = process.env.CF_ACCESS_CLIENT_ID;
   const clientSecret = process.env.CF_ACCESS_CLIENT_SECRET;
   const adminKey = process.env.KB_ADMIN_KEY;
-  const endpoint = process.env.KB_SYNC_ENDPOINT || 'https://qesto-api.oostelaar.workers.dev/api/admin/kb-sync';
+  const endpoint = process.env.KB_SYNC_ENDPOINT || DEFAULT_KB_SYNC_ENDPOINT;
 
-  if (!clientId || !clientSecret || !adminKey) {
-    throw new Error('Missing Cloudflare Access credentials');
+  if (!adminKey) {
+    throw new Error('Missing KB_ADMIN_KEY (must match the KB_ADMIN_KEY secret on the API)');
   }
 
   console.log(`\n🗑️  Deleting ${vectorIds.length} vector(s)...`);
@@ -304,12 +320,7 @@ async function deleteVectors(vectorIds: string[]): Promise<{ success: number; fa
     try {
       const response = await fetch(`${endpoint}-delete`, {
         method: 'POST',
-        headers: {
-          'cf-access-client-id': clientId,
-          'cf-access-client-secret': clientSecret,
-          'x-admin-key': adminKey,
-          'Content-Type': 'application/json',
-        },
+        headers: kbSyncHeaders(adminKey, clientId, clientSecret),
         body: JSON.stringify({ vector_ids: batch }),
       });
 

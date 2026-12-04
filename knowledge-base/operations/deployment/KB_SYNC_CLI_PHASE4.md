@@ -147,10 +147,10 @@ Next sync will treat all `.md` files as "new" and re-embed everything.
 | `CLOUDFLARE_API_TOKEN` | ✅ | Cloudflare API token (`cfat_...`) |
 | `CLOUDFLARE_ACCOUNT_ID` | ✅ | Cloudflare account ID (hex string) |
 | `CLOUDFLARE_D1_DATABASE_ID` | ✅ | D1 database ID (UUID) |
-| `CF_ACCESS_CLIENT_ID` | ✅ | Cloudflare Access Service Token client ID |
-| `CF_ACCESS_CLIENT_SECRET` | ✅ | Cloudflare Access Service Token client secret |
+| `CF_ACCESS_CLIENT_ID` | ❌ | Cloudflare Access service-token client ID — only if `/api/admin` is behind Access |
+| `CF_ACCESS_CLIENT_SECRET` | ❌ | Cloudflare Access service-token secret — only if `/api/admin` is behind Access |
 | `KB_ADMIN_KEY` | ✅ | Admin key for `/api/admin/kb-sync` endpoint |
-| `KB_SYNC_ENDPOINT` | ❌ | Override endpoint (default: `https://qesto-api.oostelaar.workers.dev/api/admin/kb-sync`) |
+| `KB_SYNC_ENDPOINT` | ❌ | Override endpoint (default: `https://qesto.cc/api/admin/kb-sync`; workers.dev is disabled) |
 
 > ⚠️ **SECURITY — these values were REAL production credentials until 2026-09-15.**
 >
