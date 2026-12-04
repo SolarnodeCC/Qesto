@@ -68,6 +68,12 @@
       "severity": "high",
       "reason": "Flagged only through picomatch (GHSA-fc5q-39xc-vjpf), not an advisory of its own; see the picomatch entry. devDependency tooling. NOTE: this name-based entry would also mask any NEW high advisory on vitest until it expires.",
       "expires": "2026-12-17"
+    },
+    {
+      "name": "tar",
+      "severity": "high",
+      "reason": "node-tar <8.0.0 advisories (e.g. GHSA-25mm-r35j-6hgm UnpackSync never completes after a failing entry; GHSA-6wwr-g865-f46r / GHSA-72fp-85cc-g945 symlink containment bypass via nested symlink + '..'), fixed only in tar 8.x. Pulled in solely by @capacitor/cli (^7 range, devDependency) for local native-shell builds: absent from `npm ls --omit=dev`, the Pages Functions bundle and dist/; `npm audit --omit=dev` reports 0. Exploitation needs extracting an attacker-supplied tarball, which no CI lane or runtime path does. Bumped to the latest 7.x (7.5.24) on 2026-12-04. Accepted 2026-12-04 for 30 days; upgrade as soon as @capacitor/cli allows tar 8.",
+      "expires": "2027-01-03"
     }
   ]
 }
