@@ -7,7 +7,7 @@
 //   3. every reader that bypasses planMiddleware resolves the effective tier.
 
 import { Hono } from 'hono'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectivePlan, freeAccessActive, freeAccessStatus, grantedTier } from '../../functions/api/lib/free-access'
 import { planMiddleware } from '../../functions/api/middleware/plan'
 import { getPlanUsageWithCache } from '../../functions/api/middleware/kv-cache'
@@ -22,6 +22,15 @@ import { KVMock } from '../helpers/kv-mock'
 const OPEN = '2026-12-12T23:59:59Z'
 const DURING = Date.parse('2026-10-01T12:00:00Z')
 const AFTER = Date.parse('2026-12-13T00:00:01Z')
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.setSystemTime(DURING)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 // `Record<string, unknown>` rather than `Partial<Env>`: exactOptionalPropertyTypes
 // forbids passing an explicit `undefined` for an optional var, and "the var is
