@@ -44,9 +44,11 @@ export async function closeStaleSessions(env: Env, nowMs = Date.now()): Promise<
           const body = (await res.json().catch(() => null)) as { ok?: boolean; data?: { votes?: CloseVoteRow[]; questionId?: string | null } } | null
           votes = body?.data?.votes ?? []
           questionId = body?.data?.questionId ?? null
+        } else if (res.status !== 409) {
+          throw new Error(`SessionRoom close failed with ${res.status}`)
         }
-        // A DO that was never initialised (409/404) has nothing to persist —
-        // still close the D1 row so the session stops showing as live.
+        // A DO that was never initialised returns 409 and has nothing to
+        // persist; still close the D1 row so the session stops showing as live.
       }
       await closeSessionWithVotes(env.DB, { sessionId: row.id, ownerId: row.owner_id, closedAt: nowMs, questionId, votes })
       closed++
