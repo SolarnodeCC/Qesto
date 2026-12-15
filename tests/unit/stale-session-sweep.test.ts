@@ -60,4 +60,15 @@ describe('closeStaleSessions', () => {
     expect(r.closed).toBe(1)
     expect(batches.flat().join('\n')).toMatch(/UPDATE sessions/)
   })
+
+  it('does not close the D1 row when the DO close fails transiently', async () => {
+    const { db, batches } = fakeDb([{ id: 's_live', owner_id: 'u1' }])
+    const env = {
+      DB: db,
+      SESSION_ROOM: { idFromName: (n: string) => n, get: () => ({ fetch: async () => new Response('Temporary failure', { status: 503 }) }) },
+    } as unknown as Env
+    const r = await closeStaleSessions(env)
+    expect(r).toEqual({ scanned: 1, closed: 0, failed: 1 })
+    expect(batches).toEqual([])
+  })
 })
