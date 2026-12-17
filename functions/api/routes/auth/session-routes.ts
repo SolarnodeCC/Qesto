@@ -1,6 +1,6 @@
 import { background } from '../../lib/background'
 import { deleteCookie, getCookie } from 'hono/cookie'
-import { signJwt } from '../../lib/jwt'
+import { jwtVerificationSecrets, signJwt, verifyJwtWithSecrets } from '../../lib/jwt'
 import { bumpSessionEpoch, hashSessionToken, revokedSessionTokenKey } from '../../lib/session-token'
 import { errorResponse } from '../../lib/error-handler'
 import { writeKvText } from '../../lib/kv'
@@ -16,6 +16,7 @@ import { JWT_TTL_SECONDS, MAGIC_LINK_MAX_PER_EMAIL, MAGIC_LINK_WINDOW_SECONDS } 
 import { isEmailVerified, sendVerificationLink } from '../../lib/email-verification'
 import { atomicRateLimitDual } from '../../lib/atomic-rate-limit'
 import { setAuthSessionCookie } from './cookie'
+import { isNativeShellOrigin } from '../../lib/origin'
 import type { AuthApp } from './types'
 
 export function registerAuthSessionRoutes(app: AuthApp): void {
@@ -164,7 +165,19 @@ export function registerAuthSessionRoutes(app: AuthApp): void {
     return c.json({ ok: true, data: { revoked: true, token: jwt }, trace_id: c.get('trace_id') })
   })
 
+  // Rotate the session: mint a new JWT and revoke the one presented.
+  //
+  // ADR-0042 (amendment "Persistent native auth"): the iOS shell cannot rely on
+  // the cookie (third-party from capacitor://localhost, blocked by WKWebView),
+  // so it keeps the JWT in the Keychain and rotates it here on every launch.
+  // Only that origin gets the new token in the body; browsers keep the
+  // HttpOnly-cookie model and see the same response as before.
   app.post('/refresh', authMiddleware, async (c) => {
+    // An impersonation token must not be exchanged for an ordinary session for
+    // the target user: that would escape DD-23's time box and registry.
+    if (c.get('impersonator_id')) {
+      return errorResponse(c, 403, 'forbidden', 'Not available while impersonating')
+    }
     const user = c.get('user')
     const token = c.get('session_token')
     const jwt = await signJwt(
@@ -174,11 +187,32 @@ export function registerAuthSessionRoutes(app: AuthApp): void {
     )
     setAuthSessionCookie(c, jwt)
 
-    if (c.env.ACTIONS_KV && token) {
-      const tokenHash = await hashSessionToken(token)
-      await writeKvText(c.env.ACTIONS_KV, revokedSessionTokenKey(tokenHash), '1', { expirationTtl: JWT_TTL_SECONDS })
+    if (c.env.ACTIONS_KV) {
+      // authMiddleware prefers the cookie over the Authorization header, so
+      // revoke every token presented — otherwise a native shell that also
+      // carried a cookie would leave its stored bearer alive after rotation.
+      // A bearer that is not the authenticated token is revoked only when it
+      // verifies as this same user's session, so the call can never be used to
+      // write revocations for arbitrary strings.
+      const authHeader = c.req.header('authorization')
+      let bearer = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null
+      if (bearer && bearer !== token) {
+        const bearerClaims = await verifyJwtWithSecrets(bearer, jwtVerificationSecrets(c.env))
+        if (bearerClaims?.sub !== user.sub) bearer = null
+      }
+      const presented = new Set([token, bearer].filter((t): t is string => !!t))
+      for (const t of presented) {
+        const tokenHash = await hashSessionToken(t)
+        await writeKvText(c.env.ACTIONS_KV, revokedSessionTokenKey(tokenHash), '1', { expirationTtl: JWT_TTL_SECONDS })
+      }
     }
 
-    return c.json({ ok: true, data: { refreshed: true }, trace_id: c.get('trace_id') })
+    const nativeShell = isNativeShellOrigin(c.req.header('origin'))
+    c.header('Cache-Control', 'no-store')
+    return c.json({
+      ok: true,
+      data: nativeShell ? { refreshed: true, token: jwt } : { refreshed: true },
+      trace_id: c.get('trace_id'),
+    })
   })
 }

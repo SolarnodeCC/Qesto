@@ -9,11 +9,35 @@ import { API_BASE_URL } from '../config/api'
 // Backend sets HttpOnly Secure SameSite cookies, which the browser auto-includes on requests.
 // This module maintains an in-memory reference for UI state (e.g., showing auth status).
 // On page refresh, the cookie survives and can be used to restore session via /api/auth/me.
+//
+// Native exception (ADR-0042, "Persistent native auth"): in the iOS Capacitor
+// shell the cookie is third-party and blocked, so `src/lib/native-session-vault.ts`
+// mirrors this token into the iOS Keychain through onAuthTokenChange(). This
+// module never persists anything itself, and the vault is a no-op in browsers.
 
 let _token: string | null = null
 
+type AuthTokenListener = (token: string | null) => void
+const _listeners = new Set<AuthTokenListener>()
+
 export function setAuthToken(token: string | null): void {
+  if (token === _token) return
   _token = token
+  for (const listener of _listeners) {
+    try {
+      listener(token)
+    } catch {
+      /* a listener must never break auth */
+    }
+  }
+}
+
+/** Subscribe to token changes (set, rotated, cleared). Returns an unsubscribe function. */
+export function onAuthTokenChange(listener: AuthTokenListener): () => void {
+  _listeners.add(listener)
+  return () => {
+    _listeners.delete(listener)
+  }
 }
 
 export function getAuthToken(): string | null {
@@ -45,6 +69,8 @@ type Options = {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
   body?: unknown
   idempotencyKey?: string
+  /** Bearer to send instead of the in-memory token (native session restore). */
+  authToken?: string
   signal?: AbortSignal
 }
 
@@ -92,7 +118,7 @@ async function request<T>(path: string, opts: Options): Promise<ApiResult<T>> {
   // Correlate browser requests with server logs (the server echoes/uses it).
   const traceId = newTraceId()
   headers['x-trace-id'] = traceId
-  const token = getAuthToken()
+  const token = opts.authToken ?? getAuthToken()
   if (token) headers['authorization'] = `Bearer ${token}`
 
   const init: RequestInit = {

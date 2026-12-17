@@ -100,6 +100,14 @@ export default defineConfig(() => {
               if (id.includes('@tailwindcss') || id.includes('tailwindcss')) {
                 return 'tailwind'
               }
+              // ADR-0042: the Keychain plugin (and the Capacitor core it pulls
+              // in) is dynamically imported by src/lib/native-session-vault.ts
+              // and only in the iOS shell. Leave it to Rollup's automatic
+              // splitting (a named manual chunk would also receive Vite's
+              // preload helper and become eager) so browsers never load it.
+              if (/[\\/]node_modules[\\/](@capacitor[\\/](core|preferences)|@aparajita[\\/]capacitor-secure-storage)[\\/]/.test(id)) {
+                return undefined
+              }
               return 'vendor'
             }
           },
