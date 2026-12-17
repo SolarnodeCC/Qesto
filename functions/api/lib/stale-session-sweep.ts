@@ -42,10 +42,19 @@ export async function closeStaleSessions(env: Env, nowMs = Date.now()): Promise<
         const res = await stub.fetch('https://do.internal/close', { method: 'POST' })
         if (res.ok) {
           const body = (await res.json().catch(() => null)) as { ok?: boolean; data?: { votes?: CloseVoteRow[]; questionId?: string | null } } | null
-          votes = body?.data?.votes ?? []
-          questionId = body?.data?.questionId ?? null
+          // An unreadable success body may still hold buffered votes: retry on
+          // the next tick rather than close D1 without them.
+          if (body?.ok !== true) throw new Error('SessionRoom close returned an invalid response')
+          votes = body.data?.votes ?? []
+          questionId = body.data?.questionId ?? null
+        } else if (res.status !== 409) {
+          // Only 409 (handleClose: room never started) means "no state to
+          // persist". Any other failure (5xx, the DO's own 500 on an internal
+          // error) may leave votes in the DO, so keep D1 live and retry next
+          // tick instead of closing the session without them.
+          throw new Error(`SessionRoom close failed with status ${res.status}`)
         }
-        // A DO that was never initialised (409/404) has nothing to persist —
+        // A DO that was never initialised (409) has nothing to persist —
         // still close the D1 row so the session stops showing as live.
       }
       await closeSessionWithVotes(env.DB, { sessionId: row.id, ownerId: row.owner_id, closedAt: nowMs, questionId, votes })

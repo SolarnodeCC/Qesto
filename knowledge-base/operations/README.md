@@ -33,6 +33,7 @@ Infrastructure checklists, deployment procedures, monitoring, and runbooks.
 - [INFRA_SPRINT_CHECKLIST.md](./deployment/INFRA_SPRINT_CHECKLIST.md) — Sprint infrastructure tasks
 - [RUNBOOKS.md](./incidents/RUNBOOKS.md) — Standard operational procedures
 - [SECRET_RUNBOOK.md](./incidents/SECRET_RUNBOOK.md) — Credential rotation and secrets management
+- [GITHUB_SETUP.md](./GITHUB_SETUP.md) — GitHub environments, secrets, code security and branch protection
 - [OBSERVABILITY.md](./monitoring/OBSERVABILITY.md) — Monitoring and observability setup
 - [ERROR_PATTERNS.md](./monitoring/ERROR_PATTERNS.md) — Common error types and responses
 
