@@ -1,0 +1,21 @@
+{
+  "name": "@qesto/capacitor-keychain",
+  "version": "1.0.0",
+  "private": true,
+  "description": "In-repo Capacitor plugin: this-device-only iOS Keychain storage for the Qesto shell's session token (ADR-0042).",
+  "license": "UNLICENSED",
+  "author": "Qesto",
+  "files": [
+    "ios/Sources",
+    "Package.swift",
+    "QestoCapacitorKeychain.podspec"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  },
+  "peerDependencies": {
+    "@capacitor/core": ">=9.0.0"
+  }
+}

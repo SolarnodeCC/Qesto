@@ -27,4 +27,20 @@ describe('isTrustedBrowserOrigin', () => {
     expect(isTrustedBrowserOrigin(PROD, preview, 'https://abc123.qesto.pages.dev')).toBe(true)
     expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'https://abc123.qesto.pages.dev')).toBe(false)
   })
+
+  it('trusts the Capacitor iOS shell, not other capacitor:// hosts or Android https://localhost', () => {
+    expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'capacitor://localhost')).toBe(true)
+    expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'capacitor://evil')).toBe(false)
+    expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'https://localhost')).toBe(false)
+  })
+
+  // ADR-0042 amendment ("Android shell origin: Bearer-only"): browsers produce
+  // https://localhost for local HTTPS dev servers, so the cookie stays refused
+  // from it in every environment; the Android shell presents via the
+  // `qesto.bearer.` subprotocol instead.
+  it('never trusts the Android shell origin https://localhost for the presenter cookie', () => {
+    expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'https://localhost')).toBe(false)
+    expect(isTrustedBrowserOrigin({ ...PROD, ENV: 'dev' as never }, URL_PROD, 'https://localhost')).toBe(false)
+    expect(isTrustedBrowserOrigin({ ...PROD, ENV: 'staging' as never }, URL_PROD, 'https://localhost')).toBe(false)
+  })
 })

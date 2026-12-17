@@ -94,7 +94,7 @@ import { securityHeadersMiddleware } from './middleware/security-headers'
 import { sanitizeError } from './lib/error-handler'
 import { safeLogContext } from './lib/log'
 import { alertCritical } from './lib/alerts'
-import { normaliseOrigin, resolveExpectedOrigin } from './lib/origin'
+import { isBearerOnlyShellOrigin, isNativeShellOrigin, normaliseOrigin, resolveExpectedOrigin } from './lib/origin'
 import { initCircuitBreakers } from './lib/resilience/circuit-breaker'
 import { getMultiRegionRoutingSnapshot } from './lib/multi-region'
 import { summarizePlatformBindings } from './lib/platform-bindings'
@@ -170,27 +170,50 @@ export function createApp() {
     await next()
   })
 
-  app.use(
-    '*',
-    cors({
-      origin: (origin, c) => {
-        const allowed = resolveExpectedOrigin(c.env, c.req.url)
-        if (!origin) return null
-        if (origin === allowed) return origin
-        // Same-origin (e.g. a Pages preview calling its own co-located
-        // Functions). DD-25 (#897): no `*.qesto.pages.dev` wildcard — a preview
-        // must never be a trusted credentialed origin against production.
-        if (origin === normaliseOrigin(c.req.url)) return origin
-        // Allow localhost in dev (Vite dev server).
-        if (c.env.ENV === 'dev' && origin.startsWith('http://localhost:')) return origin
-        return null
-      },
-      allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-      allowHeaders: ['content-type', 'authorization', 'x-trace-id', 'x-parent-trace-id', 'idempotency-key', 'x-qesto-client'],
-      credentials: true,
-      maxAge: 600,
-    }),
-  )
+  const CORS_ALLOW_METHODS = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS']
+  const CORS_ALLOW_HEADERS = ['content-type', 'authorization', 'x-trace-id', 'x-parent-trace-id', 'idempotency-key', 'x-qesto-client']
+  const credentialedCors = cors({
+    origin: (origin, c) => {
+      const allowed = resolveExpectedOrigin(c.env, c.req.url)
+      if (!origin) return null
+      if (origin === allowed) return origin
+      // Same-origin (e.g. a Pages preview calling its own co-located
+      // Functions). DD-25 (#897): no `*.qesto.pages.dev` wildcard — a preview
+      // must never be a trusted credentialed origin against production.
+      if (origin === normaliseOrigin(c.req.url)) return origin
+      // Capacitor iOS shell (capacitor://localhost) — ADR-0042 amendment.
+      if (isNativeShellOrigin(origin)) return origin
+      // Allow localhost in dev (Vite dev server).
+      if (c.env.ENV === 'dev' && origin.startsWith('http://localhost:')) return origin
+      return null
+    },
+    allowMethods: CORS_ALLOW_METHODS,
+    allowHeaders: CORS_ALLOW_HEADERS,
+    credentials: true,
+    maxAge: 600,
+  })
+  // Android Capacitor shell (https://localhost) — ADR-0042 amendment
+  // "Android shell origin: Bearer-only". Browsers produce the same origin for a
+  // local HTTPS dev server, so it is echoed WITHOUT Access-Control-Allow-
+  // Credentials: the shell reads responses to its Bearer requests, while a
+  // browser page on that origin cannot read cookie-authenticated responses.
+  const bearerOnlyCors = cors({
+    origin: (origin) => (isBearerOnlyShellOrigin(origin) ? origin : null),
+    allowMethods: CORS_ALLOW_METHODS,
+    allowHeaders: CORS_ALLOW_HEADERS,
+    credentials: false,
+    maxAge: 600,
+  })
+  app.use('*', (c, next) => {
+    const origin = c.req.header('origin')
+    // A locally served API whose own origin is https://localhost keeps the
+    // normal same-origin credentialed rule.
+    const isBearerOnly =
+      isBearerOnlyShellOrigin(origin) &&
+      normaliseOrigin(origin) !== resolveExpectedOrigin(c.env, c.req.url) &&
+      normaliseOrigin(origin) !== normaliseOrigin(c.req.url)
+    return isBearerOnly ? bearerOnlyCors(c, next) : credentialedCors(c, next)
+  })
 
   app.use('*', securityHeadersMiddleware)
 

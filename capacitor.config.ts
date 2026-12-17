@@ -12,8 +12,24 @@ const config: CapacitorConfig = {
   appName: 'Qesto',
   webDir: 'dist',
   server: {
+    // Android WebView origin is https://localhost. The API treats it as
+    // Bearer-only: CORS without credentials, CSRF rejects any Cookie header,
+    // no WS cookie trust (BEARER_ONLY_SHELL_ORIGINS in
+    // functions/api/lib/origin.ts), and src/api/client.ts sends
+    // credentials: 'omit' on Android. Browsers produce the same origin for
+    // local HTTPS dev servers, so it must never become cookie-trusted.
+    // Do NOT set server.hostname to change it: Capacitor reads that one key on
+    // BOTH platforms, so it would also move the iOS origin off
+    // capacitor://localhost — see ADR-0042 amendment 2026-12-17.
     androidScheme: 'https',
-    iosScheme: 'https',
+    // iOS WebView origin is capacitor://localhost. WKWebView refuses custom
+    // handlers for schemes it already handles (http/https), and Capacitor's
+    // InstanceDescriptor.normalize() silently resets such a value to
+    // 'capacitor' — so this used to read 'https' while serving 'capacitor'.
+    // The API allowlists this origin in functions/api/lib/origin.ts
+    // (NATIVE_SHELL_ORIGINS). Changing it orphans the shell's localStorage
+    // (offline vote queue, prefs) — see ADR-0042 amendment 2026-12-17.
+    iosScheme: 'capacitor',
   },
   plugins: {
     PushNotifications: {

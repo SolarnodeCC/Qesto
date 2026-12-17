@@ -14,6 +14,12 @@
 // Scope:
 //   • Expects Origin (or falls back to Referer) to match c.env.PAGES_URL exactly
 //     (scheme + host + port).
+//   • Also accepts the Capacitor iOS shell origin `capacitor://localhost`
+//     (NATIVE_SHELL_ORIGINS in lib/origin.ts, ADR-0042 amendment 2026-12-17).
+//   • Accepts the Capacitor Android shell origin `https://localhost`
+//     (BEARER_ONLY_SHELL_ORIGINS) ONLY on a request with no Cookie header.
+//     Browsers produce that origin for local HTTPS dev servers too, so any
+//     cookie-carrying request from it is still rejected (loopback CSRF).
 //   • Exempts the WebSocket upgrade path (`/api/sessions/:id/ws`) — browsers
 //     do NOT send Origin for same-origin WS upgrades in a cross-site
 //     predictable way, and the DO performs its own auth via subprotocol token
@@ -27,7 +33,7 @@
 import type { MiddlewareHandler } from 'hono'
 import type { Env } from '../types'
 import { getCookie } from 'hono/cookie'
-import { resolveExpectedOrigin } from '../lib/origin'
+import { isBearerOnlyShellOrigin, isNativeShellOrigin, resolveExpectedOrigin } from '../lib/origin'
 import { SESSION_COOKIE } from './auth'
 
 const UNSAFE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE'])
@@ -80,6 +86,17 @@ export const csrfMiddleware: MiddlewareHandler<{ Bindings: Env }> = async (c, ne
   }
 
   const originHeader = c.req.header('origin')
+  // Our own Capacitor shell (ADR-0042 amendment). Checked on the raw header:
+  // `capacitor://` is a non-special scheme, so normaliseOrigin() yields "null".
+  if (isNativeShellOrigin(originHeader)) return next()
+  // Android Capacitor shell (https://localhost) is Bearer-only (ADR-0042
+  // amendment): it sends `credentials: 'omit'`, so it never carries a cookie.
+  // A browser page on that origin (a local HTTPS dev server) WOULD carry the
+  // SameSite=None session or impersonation cookie on a simple text/plain POST
+  // — so any Cookie header falls through to the mismatch rejection below.
+  // Without a cookie there is no ambient authority to forge: the request is
+  // either unauthenticated or carries a Bearer token the attacker lacks.
+  if (isBearerOnlyShellOrigin(originHeader) && !c.req.header('cookie')) return next()
   const refererHeader = c.req.header('referer')
   const candidate = normaliseOrigin(originHeader) ?? normaliseOrigin(refererHeader)
 

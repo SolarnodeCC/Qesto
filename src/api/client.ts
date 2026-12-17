@@ -3,17 +3,42 @@
 // hand-roll error handling.
 import { getLanguageHeader } from '../i18n'
 import { API_BASE_URL } from '../config/api'
+import { nativePlatform } from '../lib/native-shell'
 
 // In-memory token store (XSS-resistant).
 // Tokens are stored ONLY in memory (not in localStorage/sessionStorage to prevent XSS theft).
 // Backend sets HttpOnly Secure SameSite cookies, which the browser auto-includes on requests.
 // This module maintains an in-memory reference for UI state (e.g., showing auth status).
 // On page refresh, the cookie survives and can be used to restore session via /api/auth/me.
+//
+// Native exception (ADR-0042, "Persistent native auth"): in the iOS Capacitor
+// shell the cookie is third-party and blocked, so `src/lib/native-session-vault.ts`
+// mirrors this token into the iOS Keychain through onAuthTokenChange(). This
+// module never persists anything itself, and the vault is a no-op in browsers.
 
 let _token: string | null = null
 
+type AuthTokenListener = (token: string | null) => void
+const _listeners = new Set<AuthTokenListener>()
+
 export function setAuthToken(token: string | null): void {
+  if (token === _token) return
   _token = token
+  for (const listener of _listeners) {
+    try {
+      listener(token)
+    } catch {
+      /* a listener must never break auth */
+    }
+  }
+}
+
+/** Subscribe to token changes (set, rotated, cleared). Returns an unsubscribe function. */
+export function onAuthTokenChange(listener: AuthTokenListener): () => void {
+  _listeners.add(listener)
+  return () => {
+    _listeners.delete(listener)
+  }
 }
 
 export function getAuthToken(): string | null {
@@ -45,6 +70,8 @@ type Options = {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
   body?: unknown
   idempotencyKey?: string
+  /** Bearer to send instead of the in-memory token (native session restore). */
+  authToken?: string
   signal?: AbortSignal
 }
 
@@ -82,6 +109,15 @@ export async function api<T>(path: string, opts: Options = {}): Promise<ApiResul
   return confirmed ? request<T>(path, opts) : result
 }
 
+/**
+ * The Android Capacitor shell (origin https://localhost) is Bearer-only: the
+ * API grants that origin no cookie authority (ADR-0042 amendment, CORS without
+ * credentials, CSRF rejects any Cookie header), so it must not send cookies.
+ */
+export function requestCredentials(): RequestCredentials {
+  return nativePlatform() === 'android' ? 'omit' : 'include'
+}
+
 async function request<T>(path: string, opts: Options): Promise<ApiResult<T>> {
   const headers: Record<string, string> = {}
   if (opts.body !== undefined) headers['content-type'] = 'application/json'
@@ -92,12 +128,12 @@ async function request<T>(path: string, opts: Options): Promise<ApiResult<T>> {
   // Correlate browser requests with server logs (the server echoes/uses it).
   const traceId = newTraceId()
   headers['x-trace-id'] = traceId
-  const token = getAuthToken()
+  const token = opts.authToken ?? getAuthToken()
   if (token) headers['authorization'] = `Bearer ${token}`
 
   const init: RequestInit = {
     method: opts.method ?? 'GET',
-    credentials: 'include',
+    credentials: requestCredentials(),
     headers,
   }
   if (opts.body !== undefined) init.body = JSON.stringify(opts.body)
