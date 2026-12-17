@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, setAuthToken, UNAUTHORIZED_EVENT } from '../api/client'
 import { setUserPreferencesAuthKnown } from '../lib/user-preferences'
+import { restoreNativeSession } from '../lib/native-session-vault'
 
 export type AuthUser = {
   id: string
@@ -60,14 +61,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUserPreferencesAuthKnown(true)
       setState({ status: 'authenticated', user: result.data })
     } else {
-      setAuthToken(null)
+      // Drop the token only when the server says it is no longer valid. A
+      // network or server error must not discard it: in the iOS shell that
+      // would also wipe the Keychain copy and sign the user out on an offline
+      // launch (ADR-0042, "Persistent native auth").
+      if (result.status === 401) setAuthToken(null)
       setUserPreferencesAuthKnown(false)
       setState({ status: 'anonymous' })
     }
   }, [])
 
   useEffect(() => {
-    void refresh()
+    // iOS shell only (no-op in browsers): restore and rotate the Keychain-held
+    // session before the first /api/auth/me.
+    void restoreNativeSession()
+      .catch(() => undefined)
+      .then(refresh)
   }, [refresh])
 
   // A 401 on an app API call means the session expired or was revoked. Re-check
@@ -82,7 +91,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void api<AuthUser>('/api/auth/me').then((me) => {
         checking = false
         if (me.ok) return
-        setAuthToken(null)
+        // Same rule as refresh(): only a 401 invalidates the token (and, in the
+        // iOS shell, its Keychain copy). Offline right after a 401 keeps it.
+        if (me.status === 401) setAuthToken(null)
         setUserPreferencesAuthKnown(false)
         setState({ status: 'anonymous' })
         const { pathname, search } = window.location
