@@ -36,20 +36,26 @@ export function isLocalDevHost(requestUrl: string): boolean {
  *
  * iOS: Capacitor serves the bundle from `capacitor://localhost` (WKWebView
  * cannot take a custom handler for http/https, so `iosScheme` is `capacitor`).
+ * No regular browser can load a page from the `capacitor:` scheme.
  *
- * Why trusting it is safe for credentialed requests: no regular browser can
- * load a page from the `capacitor:` scheme, and each iOS app has its own
- * WKWebView cookie store — another vendor's Capacitor app shares the origin
- * string but holds no Qesto cookie. Bearer tokens are never attached
- * automatically. Non-browser clients can forge any Origin anyway; CSRF is a
- * browser threat.
+ * Android: `https://android-shell.qesto.cc` — `server.hostname` is set to
+ * ANDROID_SHELL_HOSTNAME in capacitor.config.ts, and Capacitor's
+ * WebViewLocalServer answers every request to that host from the bundle. The
+ * name is reserved: it must never get a DNS record or be served by anything,
+ * so no browser page can carry this origin.
  *
- * Android (`https://localhost`) is deliberately NOT listed: that origin is also
- * produced by local HTTPS dev servers in real browsers holding the qesto.cc
- * SameSite=None cookie, so allowing it would reopen the CSRF hole csrf.ts
- * closes for loopback.
+ * Why trusting them is safe for credentialed requests: each app has its own
+ * WebView cookie store (WKWebView per app; Android WebView per app data dir),
+ * so another vendor's app that copies either origin holds no Qesto cookie.
+ * Bearer tokens are never attached automatically. Non-browser clients can
+ * forge any Origin anyway; CSRF is a browser threat.
+ *
+ * Capacitor's default Android origin `https://localhost` is deliberately NOT
+ * listed: real browsers also produce it for local HTTPS dev servers, and they
+ * hold the qesto.cc SameSite=None cookie, so allowing it would reopen the
+ * CSRF hole csrf.ts closes for loopback.
  */
-export const NATIVE_SHELL_ORIGINS: readonly string[] = ['capacitor://localhost']
+export const NATIVE_SHELL_ORIGINS: readonly string[] = ['capacitor://localhost', 'https://android-shell.qesto.cc']
 
 /**
  * Exact match against NATIVE_SHELL_ORIGINS on the raw Origin header.

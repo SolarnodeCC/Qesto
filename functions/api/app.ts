@@ -181,7 +181,8 @@ export function createApp() {
         // Functions). DD-25 (#897): no `*.qesto.pages.dev` wildcard — a preview
         // must never be a trusted credentialed origin against production.
         if (origin === normaliseOrigin(c.req.url)) return origin
-        // Capacitor iOS shell (capacitor://localhost) — ADR-0042 amendment.
+        // Capacitor native shell (iOS capacitor://localhost, Android
+        // https://android-shell.qesto.cc) — ADR-0042 amendment.
         if (isNativeShellOrigin(origin)) return origin
         // Allow localhost in dev (Vite dev server).
         if (c.env.ENV === 'dev' && origin.startsWith('http://localhost:')) return origin

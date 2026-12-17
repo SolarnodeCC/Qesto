@@ -317,8 +317,37 @@ describe('CSRF / Origin validation', () => {
       expect(res.headers.get('access-control-allow-credentials')).toBe('true')
     })
 
-    it('rejects other capacitor:// hosts and the Android https://localhost origin', async () => {
-      for (const origin of ['capacitor://evil', 'https://localhost']) {
+    it('accepts a POST from the Android shell (https://android-shell.qesto.cc) and echoes it in CORS', async () => {
+      const res = await post('https://android-shell.qesto.cc')
+      expect(res.status).not.toBe(403)
+      expect(res.headers.get('access-control-allow-origin')).toBe('https://android-shell.qesto.cc')
+      expect(res.headers.get('access-control-allow-credentials')).toBe('true')
+    })
+
+    it('answers the CORS preflight from the Android shell', async () => {
+      const res = await createApp().fetch(
+        new Request('https://qesto.cc/api/sessions', {
+          method: 'OPTIONS',
+          headers: {
+            origin: 'https://android-shell.qesto.cc',
+            'access-control-request-method': 'POST',
+            'access-control-request-headers': 'content-type,x-qesto-client',
+          },
+        }),
+        prodEnv(new D1Mock()),
+      )
+      expect(res.headers.get('access-control-allow-origin')).toBe('https://android-shell.qesto.cc')
+      expect(res.headers.get('access-control-allow-credentials')).toBe('true')
+    })
+
+    it('rejects other capacitor:// hosts, the default Android https://localhost origin and look-alike hosts', async () => {
+      for (const origin of [
+        'capacitor://evil',
+        'https://localhost',
+        'https://localhost:8443',
+        'https://evil.android-shell.qesto.cc',
+        'http://android-shell.qesto.cc',
+      ]) {
         const res = await post(origin)
         expect(res.status).toBe(403)
         expect(((await res.json()) as { error: { code: string } }).error.code).toBe('forbidden_origin')

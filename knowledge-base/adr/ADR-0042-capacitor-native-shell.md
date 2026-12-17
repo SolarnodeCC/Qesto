@@ -12,7 +12,7 @@ Capacitor wraps the existing PWA for store-ready shells in S81+; S73–S80 ship 
 - Developer portal v2 and push SLA are web-first.
 - App Store assets deferred.
 
-## Amendment 2026-12-17 — iOS WebView origin
+## Amendment 2026-12-17 — native shell WebView origins (iOS, Android)
 
 **Status:** Accepted. Simulator check pending (see checklist below).
 
@@ -33,7 +33,7 @@ This is based on the Capacitor source. It has not yet been observed on a device,
 
 | Dependency | Effect |
 |---|---|
-| CORS `Access-Control-Allow-Origin` + credentials | Now echoes `capacitor://localhost` |
+| CORS `Access-Control-Allow-Origin` + credentials | Now echoes `capacitor://localhost` (and the Android origin, below) |
 | CSRF Origin check on POST/PATCH/PUT/DELETE | Now accepts `capacitor://localhost` |
 | WS presenter-role cookie trust (`routes/sessions/public.ts`) | Now trusts `capacitor://localhost` |
 | localStorage partition: offline vote queue `qesto:offline-votes` (`src/lib/offline-vote-queue.ts`), preferences | Bound to `capacitor://localhost`; unchanged |
@@ -47,15 +47,42 @@ The effective origin does not change, so nothing is lost. If the scheme or hostn
 
 The session cookie is `HttpOnly; Secure; SameSite=None` on `qesto.cc`. From `capacitor://localhost` it is a **third-party** cookie, and WKWebView's Intelligent Tracking Prevention is expected to block it. In that case login lasts only as long as the in-memory Bearer token (`src/api/client.ts`) and the WS bearer subprotocol, and does not survive an app restart. Follow-up (not in this change): persistent native auth, either a Keychain/Preferences-backed token or app-bound domains / `CapacitorCookies`.
 
-### Android gap (follow-up)
+### Android origin (added 2026-12-17, stacked on the iOS change)
 
-`androidScheme: 'https'` gives the origin `https://localhost`, which the API still rejects. It is deliberately not allowlisted: real browsers also produce that origin for local HTTPS dev servers, and those hold the `qesto.cc` `SameSite=None` cookie, so allowing it would reopen the loopback CSRF hole that `csrf.ts` closes. Candidate fixes: a dedicated `server.hostname` for the Android shell, or a Bearer-only shell that does not depend on cookies.
+**Finding.** With `androidScheme: 'https'` and no `server.hostname`, the Android WebView origin is `https://localhost`. The API rejected it in CORS, CSRF and WS cookie trust, so the Android shell could not make credentialed calls. Allowlisting `https://localhost` is unsafe: real browsers produce that origin for local HTTPS dev servers, and those browsers hold the `qesto.cc` `SameSite=None` cookie, so it would reopen the loopback CSRF hole that `csrf.ts` closes.
+
+**How Capacitor forms the origin** (checked in `@capacitor/android` 7.6.11 and 9.2.0, identical): `Bridge.initWebView()` builds `localUrl = androidScheme + "://" + server.hostname` (default hostname `localhost`) and registers that authority with `WebViewLocalServer`, which intercepts every request to it and answers from the bundle. The host is never resolved through DNS from the app. `androidScheme` stays `https`, so the page is a secure context.
+
+**Options considered.**
+
+| Option | Verdict |
+|---|---|
+| Allowlist `https://localhost` | Rejected: reopens loopback CSRF (above). |
+| Dedicated `server.hostname` under `qesto.cc`, allowlist that exact origin | **Chosen.** No auth-flow change, only one more exact origin in `NATIVE_SHELL_ORIGINS`. |
+| Bearer-only Android shell (no cookies) | Not chosen now: changes the auth flow (login, refresh, WS auth) and needs its own security review. Still a valid hardening step later. |
+
+**Decision.**
+
+- Android shell origin: **`https://android-shell.qesto.cc`**. `capacitor.config.ts` exports `ANDROID_SHELL_HOSTNAME`, and `NATIVE_SHELL_ORIGINS` in `functions/api/lib/origin.ts` now lists `['capacitor://localhost', 'https://android-shell.qesto.cc']`. CORS, CSRF and WS cookie trust pick it up through the same `isNativeShellOrigin()` check, again an exact, case-insensitive match (no port, no path, no subdomains).
+- **Reserved name, must never be served.** `android-shell.qesto.cc` must never get a DNS record, a Pages custom domain, a Worker route or a wildcard (`*.qesto.cc`) that covers it. As long as nothing serves it, no browser page can carry this origin. At the time of writing the name returns NXDOMAIN and the zone has no wildcard. Anyone adding DNS or a wildcard in the `qesto.cc` zone must check this ADR first.
+- **Other apps.** Another Android app could configure the same hostname, but Android WebView cookies are per-app (per data directory), so it holds no Qesto cookie. Same argument as for iOS.
+- **Per-platform hostname.** `server.hostname` is one key that both platforms read (iOS builds `capacitor://<hostname>` from it in `CAPInstanceDescriptor.swift`), and the Capacitor CLI writes the same `capacitor.config.json` to every platform it syncs. So `capacitor.config.ts` sets the hostname only when the Capacitor CLI targets Android alone; iOS keeps `capacitor://localhost`. A config-writing command (`sync`, `copy`, `update`, `run`) without exactly one platform throws with a clear message, and `npm run cap:sync` now runs `cap sync ios` and `cap sync android` separately (`cap:sync:ios` / `cap:sync:android` for one platform). Checked with the real CLI: `cap add android` / `cap sync android` write `"hostname": "android-shell.qesto.cc"`; bare `cap sync` refuses.
+- **Cookies.** From `https://android-shell.qesto.cc`, calls to `https://qesto.cc` are **same-site**, so the `qesto_session` cookie should not be treated as third-party by Android WebView's third-party cookie blocking. Not yet observed on a device.
+- **localStorage.** The Android origin changes from `https://localhost` to `https://android-shell.qesto.cc`, which would orphan the offline vote queue (`qesto:offline-votes`) and preferences stored under the old origin. No Android store build has shipped (there is no `android/` project), so there is **no impact**. After a store release, any change to this hostname needs a migration through `@capacitor/preferences`.
+- `@capacitor/android` 9 (#1035) builds the origin the same way, so this holds across the upgrade.
+
+### Pending Android device verification (not yet run)
+
+1. `npm run build && npx cap add android` (later: `npm run cap:sync:android`), then run on an emulator.
+2. In `chrome://inspect`, run `window.location.origin` in the WebView. Expect `https://android-shell.qesto.cc`.
+3. Sign in and perform a write. No CORS failure and no `403 forbidden_origin`.
+4. Check that `qesto_session` survives an app relaunch.
 
 ### Pending Mac verification (not yet run)
 
 Needs Xcode 27 on macOS:
 
-1. `npm ci && npm run cap:sync && npx cap add ios`, then run the app on an iOS simulator.
+1. `npm ci && npm run build && npx cap add ios` (later: `npm run cap:sync:ios`), then run the app on an iOS simulator.
 2. In Safari, open Develop → Simulator → Qesto and run `window.location.origin`. Expect `capacitor://localhost`.
 3. Sign in, then perform a write (for example, create a session). The request to `https://qesto.cc/api/...` must not fail CORS or return `403 forbidden_origin`.
 4. Check whether `qesto_session` persists across an app relaunch. This tells us whether the cookie follow-up above is needed before store release.

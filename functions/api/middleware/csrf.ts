@@ -14,7 +14,8 @@
 // Scope:
 //   • Expects Origin (or falls back to Referer) to match c.env.PAGES_URL exactly
 //     (scheme + host + port).
-//   • Also accepts the Capacitor iOS shell origin `capacitor://localhost`
+//   • Also accepts the Capacitor shell origins `capacitor://localhost` (iOS)
+//     and `https://android-shell.qesto.cc` (Android)
 //     (NATIVE_SHELL_ORIGINS in lib/origin.ts, ADR-0042 amendment 2026-12-17).
 //   • Exempts the WebSocket upgrade path (`/api/sessions/:id/ws`) — browsers
 //     do NOT send Origin for same-origin WS upgrades in a cross-site

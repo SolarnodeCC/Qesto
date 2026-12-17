@@ -54,5 +54,25 @@ describe('isNativeShellOrigin', () => {
   it('is trusted by isTrustedBrowserOrigin against a production API', () => {
     const prod = { PAGES_URL: 'https://qesto.cc', API_URL: 'https://qesto.cc', ENV: 'production' as const }
     expect(isTrustedBrowserOrigin(prod, 'https://qesto.cc/api/sessions/s1/ws', 'capacitor://localhost')).toBe(true)
+    expect(isTrustedBrowserOrigin(prod, 'https://qesto.cc/api/sessions/s1/ws', 'https://android-shell.qesto.cc')).toBe(
+      true,
+    )
+  })
+
+  // Android shell: server.hostname = android-shell.qesto.cc (capacitor.config.ts).
+  it('accepts the Capacitor Android shell origin exactly (case-insensitive)', () => {
+    expect(isNativeShellOrigin('https://android-shell.qesto.cc')).toBe(true)
+    expect(isNativeShellOrigin('HTTPS://Android-Shell.Qesto.cc')).toBe(true)
+  })
+
+  it('rejects Android look-alikes: other schemes, ports, paths, sibling and parent hosts', () => {
+    expect(isNativeShellOrigin('http://android-shell.qesto.cc')).toBe(false)
+    expect(isNativeShellOrigin('https://android-shell.qesto.cc:8443')).toBe(false)
+    expect(isNativeShellOrigin('https://android-shell.qesto.cc/')).toBe(false)
+    expect(isNativeShellOrigin('https://android-shell.qesto.cc.evil.com')).toBe(false)
+    expect(isNativeShellOrigin('https://evil.android-shell.qesto.cc')).toBe(false)
+    expect(isNativeShellOrigin('https://android.qesto.cc')).toBe(false)
+    expect(isNativeShellOrigin('https://localhost:443')).toBe(false)
+    expect(isNativeShellOrigin('http://localhost')).toBe(false)
   })
 })

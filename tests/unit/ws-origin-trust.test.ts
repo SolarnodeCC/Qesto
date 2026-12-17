@@ -33,4 +33,13 @@ describe('isTrustedBrowserOrigin', () => {
     expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'capacitor://evil')).toBe(false)
     expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'https://localhost')).toBe(false)
   })
+
+  it('trusts the Capacitor Android shell host, never the default https://localhost', () => {
+    expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'https://android-shell.qesto.cc')).toBe(true)
+    expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'https://evil.android-shell.qesto.cc')).toBe(false)
+    expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'http://android-shell.qesto.cc')).toBe(false)
+    // Default Capacitor Android origin stays untrusted even where loopback is allowed (https, no port).
+    const STAGING = { ...PROD, ENV: 'staging' as const }
+    expect(isTrustedBrowserOrigin(STAGING, URL_PROD, 'https://localhost')).toBe(false)
+  })
 })
