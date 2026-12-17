@@ -4,70 +4,22 @@
     "An entry here is a deliberate, time-boxed decision, not a mute: once `expires` passes,",
     "the build fails on it exactly as if it were unlisted. Shrink this list; never extend a",
     "date without re-assessing. Every entry below is a devDependency — none ships to the edge",
-    "runtime (`npm audit --omit=dev` reports only hono, which PR #839 resolves).",
-    "Remediation for all of these is already open as Dependabot PRs; the blocker is review",
-    "throughput (DD-01), which the dependabot-auto-merge workflow addresses."
+    "runtime (`npm ls --omit=dev` lists none of them).",
+    "2026-12-17 re-assessment: the picomatch GHSA-fc5q-39xc-vjpf entries (picomatch,",
+    "@typescript-eslint/*, typescript-eslint, tinyglobby, vite, vitest) were REMOVED, not",
+    "extended. No fixed picomatch (>4.0.7) has shipped, but the npm advisory database no longer",
+    "reports GHSA-fc5q-39xc-vjpf against the locked picomatch@4.0.4 (or 4.0.7), so `npm audit`",
+    "flags none of those packages; keeping the name-based entries would only mask NEW advisories",
+    "on them. If the advisory is re-published, re-assess from scratch.",
+    "Remaining entry (tar) is blocked on a coordinated Capacitor 7→9 migration, not on review",
+    "throughput: the Dependabot PR that bumps @capacitor/cli alone is unsafe (see the entry)."
   ],
   "allow": [
     {
-      "name": "picomatch",
+      "name": "tar",
       "severity": "high",
-      "reason": "GHSA-fc5q-39xc-vjpf (ReDoS via single-branch repeated extglobs), affects picomatch <=4.0.7. No patched release exists (4.0.7 is the latest). devDependency only: absent from `npm ls --omit=dev`, the Pages Functions bundle and dist/. Used by build/test/lint tooling matching repo-authored globs, so the attacker-supplied pattern the ReDoS needs is not reachable. Accepted 2026-11-17 for 30 days; upgrade picomatch as soon as a fixed version ships.",
-      "expires": "2026-12-17"
-    },
-    {
-      "name": "@typescript-eslint/eslint-plugin",
-      "severity": "high",
-      "reason": "Flagged only through picomatch (GHSA-fc5q-39xc-vjpf), not an advisory of its own; see the picomatch entry. devDependency tooling. NOTE: this name-based entry would also mask any NEW high advisory on @typescript-eslint/eslint-plugin until it expires.",
-      "expires": "2026-12-17"
-    },
-    {
-      "name": "@typescript-eslint/parser",
-      "severity": "high",
-      "reason": "Flagged only through picomatch (GHSA-fc5q-39xc-vjpf), not an advisory of its own; see the picomatch entry. devDependency tooling. NOTE: this name-based entry would also mask any NEW high advisory on @typescript-eslint/parser until it expires.",
-      "expires": "2026-12-17"
-    },
-    {
-      "name": "@typescript-eslint/type-utils",
-      "severity": "high",
-      "reason": "Flagged only through picomatch (GHSA-fc5q-39xc-vjpf), not an advisory of its own; see the picomatch entry. devDependency tooling. NOTE: this name-based entry would also mask any NEW high advisory on @typescript-eslint/type-utils until it expires.",
-      "expires": "2026-12-17"
-    },
-    {
-      "name": "@typescript-eslint/typescript-estree",
-      "severity": "high",
-      "reason": "Flagged only through picomatch (GHSA-fc5q-39xc-vjpf), not an advisory of its own; see the picomatch entry. devDependency tooling. NOTE: this name-based entry would also mask any NEW high advisory on @typescript-eslint/typescript-estree until it expires.",
-      "expires": "2026-12-17"
-    },
-    {
-      "name": "@typescript-eslint/utils",
-      "severity": "high",
-      "reason": "Flagged only through picomatch (GHSA-fc5q-39xc-vjpf), not an advisory of its own; see the picomatch entry. devDependency tooling. NOTE: this name-based entry would also mask any NEW high advisory on @typescript-eslint/utils until it expires.",
-      "expires": "2026-12-17"
-    },
-    {
-      "name": "tinyglobby",
-      "severity": "high",
-      "reason": "Flagged only through picomatch (GHSA-fc5q-39xc-vjpf), not an advisory of its own; see the picomatch entry. devDependency tooling. NOTE: this name-based entry would also mask any NEW high advisory on tinyglobby until it expires.",
-      "expires": "2026-12-17"
-    },
-    {
-      "name": "typescript-eslint",
-      "severity": "high",
-      "reason": "Flagged only through picomatch (GHSA-fc5q-39xc-vjpf), not an advisory of its own; see the picomatch entry. devDependency tooling. NOTE: this name-based entry would also mask any NEW high advisory on typescript-eslint until it expires.",
-      "expires": "2026-12-17"
-    },
-    {
-      "name": "vite",
-      "severity": "high",
-      "reason": "Flagged only through picomatch (GHSA-fc5q-39xc-vjpf), not an advisory of its own; see the picomatch entry. devDependency tooling. NOTE: this name-based entry would also mask any NEW high advisory on vite until it expires.",
-      "expires": "2026-12-17"
-    },
-    {
-      "name": "vitest",
-      "severity": "high",
-      "reason": "Flagged only through picomatch (GHSA-fc5q-39xc-vjpf), not an advisory of its own; see the picomatch entry. devDependency tooling. NOTE: this name-based entry would also mask any NEW high advisory on vitest until it expires.",
-      "expires": "2026-12-17"
+      "reason": "Multiple node-tar advisories (e.g. GHSA-6wwr-g865-f46r nested-symlink extraction-root escape, GHSA-7c32-79xj-j3jp path-reservation resource exhaustion) affect tar <8.0.2; locked tar@7.5.22. devDependency only: reached solely through @capacitor/cli@7 (dependency `tar ^7.5.3`), absent from `npm ls --omit=dev`, the Pages Functions bundle and dist/. The Capacitor CLI uses tar to unpack its own bundled native-project templates on a developer's machine (`cap add`/`cap sync`); CI never runs it (`npm ci --ignore-scripts`), and it never extracts attacker-supplied archives. The only fix is @capacitor/cli@9 (`tar ^8.0.2`), which requires Node >=24 and matching @capacitor/core/ios/android and plugin majors — a two-major Capacitor 7→9 migration with native-shell re-verification. Dependabot PR #1030 bumps the CLI alone (leaving core/ios/android on 7) and is not safe to merge as-is. Accepted 2026-12-17 for 30 days; complete the Capacitor 9 migration before expiry. NOTE: this name-based entry would also mask any NEW high advisory on tar until it expires.",
+      "expires": "2027-01-16"
     }
   ]
 }
