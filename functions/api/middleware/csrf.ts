@@ -14,6 +14,8 @@
 // Scope:
 //   • Expects Origin (or falls back to Referer) to match c.env.PAGES_URL exactly
 //     (scheme + host + port).
+//   • Also accepts the Capacitor iOS shell origin `capacitor://localhost`
+//     (NATIVE_SHELL_ORIGINS in lib/origin.ts, ADR-0042 amendment 2026-12-17).
 //   • Exempts the WebSocket upgrade path (`/api/sessions/:id/ws`) — browsers
 //     do NOT send Origin for same-origin WS upgrades in a cross-site
 //     predictable way, and the DO performs its own auth via subprotocol token
@@ -27,7 +29,7 @@
 import type { MiddlewareHandler } from 'hono'
 import type { Env } from '../types'
 import { getCookie } from 'hono/cookie'
-import { resolveExpectedOrigin } from '../lib/origin'
+import { isNativeShellOrigin, resolveExpectedOrigin } from '../lib/origin'
 import { SESSION_COOKIE } from './auth'
 
 const UNSAFE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE'])
@@ -80,6 +82,9 @@ export const csrfMiddleware: MiddlewareHandler<{ Bindings: Env }> = async (c, ne
   }
 
   const originHeader = c.req.header('origin')
+  // Our own Capacitor shell (ADR-0042 amendment). Checked on the raw header:
+  // `capacitor://` is a non-special scheme, so normaliseOrigin() yields "null".
+  if (isNativeShellOrigin(originHeader)) return next()
   const refererHeader = c.req.header('referer')
   const candidate = normaliseOrigin(originHeader) ?? normaliseOrigin(refererHeader)
 

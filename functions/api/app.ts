@@ -94,7 +94,7 @@ import { securityHeadersMiddleware } from './middleware/security-headers'
 import { sanitizeError } from './lib/error-handler'
 import { safeLogContext } from './lib/log'
 import { alertCritical } from './lib/alerts'
-import { normaliseOrigin, resolveExpectedOrigin } from './lib/origin'
+import { isNativeShellOrigin, normaliseOrigin, resolveExpectedOrigin } from './lib/origin'
 import { initCircuitBreakers } from './lib/resilience/circuit-breaker'
 import { getMultiRegionRoutingSnapshot } from './lib/multi-region'
 import { summarizePlatformBindings } from './lib/platform-bindings'
@@ -181,6 +181,8 @@ export function createApp() {
         // Functions). DD-25 (#897): no `*.qesto.pages.dev` wildcard — a preview
         // must never be a trusted credentialed origin against production.
         if (origin === normaliseOrigin(c.req.url)) return origin
+        // Capacitor iOS shell (capacitor://localhost) — ADR-0042 amendment.
+        if (isNativeShellOrigin(origin)) return origin
         // Allow localhost in dev (Vite dev server).
         if (c.env.ENV === 'dev' && origin.startsWith('http://localhost:')) return origin
         return null
