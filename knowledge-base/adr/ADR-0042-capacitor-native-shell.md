@@ -47,9 +47,7 @@ The effective origin does not change, so nothing is lost. If the scheme or hostn
 
 The session cookie is `HttpOnly; Secure; SameSite=None` on `qesto.cc`. From `capacitor://localhost` it is a **third-party** cookie, and WKWebView's Intelligent Tracking Prevention is expected to block it. In that case login lasts only as long as the in-memory Bearer token (`src/api/client.ts`) and the WS bearer subprotocol, and does not survive an app restart. Follow-up (not in this change): persistent native auth, either a Keychain/Preferences-backed token or app-bound domains / `CapacitorCookies`.
 
-### Android gap (follow-up)
-
-`androidScheme: 'https'` gives the origin `https://localhost`, which the API still rejects. It is deliberately not allowlisted: real browsers also produce that origin for local HTTPS dev servers, and those hold the `qesto.cc` `SameSite=None` cookie, so allowing it would reopen the loopback CSRF hole that `csrf.ts` closes. Candidate fixes: a dedicated `server.hostname` for the Android shell, or a Bearer-only shell that does not depend on cookies.
+Android is handled in its own amendment below.
 
 ### Pending Mac verification (not yet run)
 
@@ -61,3 +59,52 @@ Needs Xcode 27 on macOS:
 4. Check whether `qesto_session` persists across an app relaunch. This tells us whether the cookie follow-up above is needed before store release.
 
 Record the observed result here and change the status line to "Verified on simulator".
+
+## Amendment 2026-12-17 — Android shell origin: Bearer-only
+
+**Status:** Accepted. Emulator check pending (see checklist below).
+
+### Finding
+
+`androidScheme: 'https'` with the default hostname gives the Android WebView the origin `https://localhost`. The API rejected it in CORS, CSRF and WS cookie trust. It cannot simply be allowlisted like `capacitor://localhost`: real browsers also produce `https://localhost` for a local HTTPS dev server on port 443, and those browsers hold the `qesto.cc` `SameSite=None` session cookie. Giving that origin cookie authority would reopen the loopback CSRF hole that `functions/api/middleware/csrf.ts` closes, and with credentialed CORS a page on it could also read cookie-authenticated responses.
+
+### Options evaluated
+
+| Option | Verdict |
+|---|---|
+| Allowlist `https://localhost` like iOS | **Rejected.** This is the loopback CSRF hole described above. |
+| Dedicated `server.hostname` (for example `android.qesto.cc` → origin `https://android.qesto.cc`) | **Rejected for now.** In Capacitor 7.6, `server.hostname` is a single key that both `CapConfig.java` (Android) and `CAPInstanceDescriptor.swift` (iOS) read, with no per-platform override. Setting it would also move the iOS origin to `capacitor://<host>`. That invalidates the iOS allowlist above and its pending simulator check, and drops the `localhost` secure-context guarantee on iOS. It also turns a DNS name into a credentialed origin, so a dangling record or subdomain takeover would become CSRF plus credentialed CORS reads against production. It does have one upside, kept here for the future: the session cookie would become same-site, which gives persistent cookie login on Android. Revisit if per-platform config becomes possible. |
+| **Bearer-only Android shell** | **Accepted.** `https://localhost` gets no cookie authority. The origin does not change, iOS is untouched, and there is no DNS dependency. |
+
+### Decision
+
+One allowlist, `BEARER_ONLY_SHELL_ORIGINS = ['https://localhost']` in `functions/api/lib/origin.ts`, with `isBearerOnlyShellOrigin()`. It is an exact match after URL normalisation, so `https://localhost:8443`, `http://localhost` and look-alike hosts do not match. It is **not** part of `NATIVE_SHELL_ORIGINS`.
+
+| Layer | Rule for `https://localhost` |
+|---|---|
+| CORS (`functions/api/app.ts`) | A separate `cors()` instance echoes the origin with **no** `Access-Control-Allow-Credentials` (preflight and actual responses). A browser page on that origin cannot read cookie-authenticated responses, and the shell can read responses to its Bearer requests. An API served on `https://localhost` itself keeps the normal same-origin credentialed rule. |
+| CSRF (`middleware/csrf.ts`) | An unsafe request passes **only if it has no `Cookie` header at all**. With any cookie (`qesto_session`, `qesto_impersonation`, anything else) it falls through to the mismatch rule and gets `403 forbidden_origin`. That is exactly the attacker case, because a `text/plain` simple POST carries the cookie. Without a cookie there is no ambient authority to forge: the request is either unauthenticated or carries a Bearer token the attacker does not have. |
+| WS presenter (`isTrustedBrowserOrigin`) | Stays `false` in every environment, so the presenter cookie is refused. The shell presents through the existing `qesto.bearer.<jwt>` subprotocol (`src/hooks/liveSessionWsTransport.ts`). |
+| Client (`src/api/client.ts`) | `requestCredentials()` returns `'omit'` when `nativePlatform() === 'android'` and `'include'` otherwise. The Bearer header comes from the in-memory token, which password login, signup and MFA verification return in JSON. |
+
+### localStorage
+
+The origin is unchanged (`https://localhost`), so nothing is orphaned. Also, there is no `android/` project and no store build yet.
+
+### Known limits / follow-ups
+
+- **Login persistence.** The Bearer token lives only in memory, so the user must sign in again after an app restart. `/api/auth/me` bootstrap relies on the cookie, which the shell does not send. Before store release, persist the token natively (Android Keystore or `@capacitor/preferences` with encryption). This follow-up is shared with the iOS cookie/ITP item above. Even before this change, cookies on Android would have been third-party (`https://localhost` → `qesto.cc`), and Android WebView blocks those by default.
+- **Magic-link and SSO login** are top-level navigations that end in a cookie. In the shell they need a deep-link handoff that returns a token. Until then, use password login in the shell.
+- **Relative `/api` fetches** that bypass `API_BASE_URL`, and hard-coded `credentials: 'include'` calls, need to move onto `api()` to work in either shell. Examples: `src/lib/user-preferences.ts`, `src/components/SloDashboardPanel.tsx`, `src/hooks/useAdminMetrics.ts`.
+
+### Pending emulator verification (not yet run)
+
+Needs the Android SDK and an emulator:
+
+1. `npm ci && npm run cap:sync && npx cap add android`, then run the app on an emulator.
+2. In desktop Chrome, open `chrome://inspect`, inspect the Qesto WebView and run `location.origin`. Expect `https://localhost`.
+3. Sign in with a password, then perform a write (for example, create a session). The request to `https://qesto.cc/api/...` must carry `Authorization: Bearer`, carry no `Cookie`, and must not fail CORS or return `403 forbidden_origin`.
+4. Start a live session as presenter. The WS handshake must offer `qesto.bearer.*`, and the host must get the presenter role.
+
+Record the observed result here and change the status line to "Verified on emulator".
+

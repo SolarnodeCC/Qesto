@@ -3,6 +3,7 @@
 // hand-roll error handling.
 import { getLanguageHeader } from '../i18n'
 import { API_BASE_URL } from '../config/api'
+import { nativePlatform } from '../lib/native-shell'
 
 // In-memory token store (XSS-resistant).
 // Tokens are stored ONLY in memory (not in localStorage/sessionStorage to prevent XSS theft).
@@ -82,6 +83,15 @@ export async function api<T>(path: string, opts: Options = {}): Promise<ApiResul
   return confirmed ? request<T>(path, opts) : result
 }
 
+/**
+ * The Android Capacitor shell (origin https://localhost) is Bearer-only: the
+ * API grants that origin no cookie authority (ADR-0042 amendment, CORS without
+ * credentials, CSRF rejects any Cookie header), so it must not send cookies.
+ */
+export function requestCredentials(): RequestCredentials {
+  return nativePlatform() === 'android' ? 'omit' : 'include'
+}
+
 async function request<T>(path: string, opts: Options): Promise<ApiResult<T>> {
   const headers: Record<string, string> = {}
   if (opts.body !== undefined) headers['content-type'] = 'application/json'
@@ -97,7 +107,7 @@ async function request<T>(path: string, opts: Options): Promise<ApiResult<T>> {
 
   const init: RequestInit = {
     method: opts.method ?? 'GET',
-    credentials: 'include',
+    credentials: requestCredentials(),
     headers,
   }
   if (opts.body !== undefined) init.body = JSON.stringify(opts.body)
