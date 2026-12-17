@@ -72,7 +72,7 @@ From `capacitor://localhost` the `qesto_session` cookie is third-party, and WKWe
 
 In the **iOS shell only**, the session JWT is kept in the iOS Keychain and rotated on every launch:
 
-- **Storage:** `src/lib/native-session-vault.ts` uses `@aparajita/capacitor-secure-storage` with `KeychainAccess.whenUnlockedThisDeviceOnly` and `sync=false`. The item is never synced to iCloud Keychain and never restored to another device from a backup. `capacitor-secure-storage-plugin` was rejected because it hard-codes `afterFirstUnlock`.
+- **Storage:** `src/lib/native-session-vault.ts` stores the token through the in-repo `QestoKeychain` plugin (`packages/capacitor-keychain`, JS side `src/lib/native-keychain.ts`). The plugin writes a generic-password item with `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` and `kSecAttrSynchronizable = false`. That policy is fixed in Swift, not passed from JS. The item is never synced to iCloud Keychain and never restored to another device from a backup. Third-party plugins were rejected (see "Options rejected").
 - **Mirroring:** `src/api/client.ts` gains `onAuthTokenChange()`. The vault subscribes to it, so every existing `setAuthToken()` call site keeps the Keychain in sync with no per-site changes: login, MFA, signup, password reset, step-up, revoke-others, logout, and the 401 handler.
 - **Launch:** `restoreNativeSession()` runs before the first `/api/auth/me`. It reads the stored token and calls `POST /api/auth/refresh` with it as the Bearer.
   - The route mints a new JWT, revokes every token presented (the cookie and the same user's bearer), and returns the new token in the body **only when `Origin` is exactly `capacitor://localhost`** (`isNativeShellOrigin`).
@@ -85,7 +85,7 @@ In the **iOS shell only**, the session JWT is kept in the iOS Keychain and rotat
 
 ### Web build: unchanged
 
-`vaultEnabled()` requires `Capacitor.isNativePlatform()` **and** `getPlatform() === 'ios'`. In a browser every vault call is a no-op. The plugin, `@capacitor/core` and `@capacitor/preferences` sit in a dynamically imported chunk that browsers never load (`vite.config.ts` keeps them out of the eager `vendor` chunk). The plugin's own web fallback, which writes to localStorage, is unreachable. A browser cannot send `Origin: capacitor://localhost`, so `/refresh` never returns a token in the body to a browser. Web sessions keep the in-memory token and the HttpOnly cookie.
+`vaultEnabled()` requires `Capacitor.isNativePlatform()` **and** `getPlatform() === 'ios'`. In a browser every vault call is a no-op. `src/lib/native-keychain.ts`, `@capacitor/core` and `@capacitor/preferences` sit in dynamically imported chunks that browsers never load (`vite.config.ts` keeps them out of the eager `vendor` chunk). The plugin has no web implementation, so off the iOS shell every call rejects; nothing ever falls back to localStorage. A browser cannot send `Origin: capacitor://localhost`, so `/refresh` never returns a token in the body to a browser. Web sessions keep the in-memory token and the HttpOnly cookie.
 
 ### Options rejected
 
@@ -95,6 +95,8 @@ In the **iOS shell only**, the session JWT is kept in the iOS Keychain and rotat
 | `CapacitorHttp` / `CapacitorCookies` (native cookie jar) | Patches `fetch`/XHR app-wide, with different behaviour for uploads, `AbortSignal` and streaming. Whether it works can only be verified on a device. |
 | WKAppBoundDomains + `limitsNavigationsToAppBoundDomains` | Does not make a cross-site API cookie first-party for a page served from `capacitor://localhost`. |
 | `@capacitor/preferences` for the token | Not encrypted. |
+| `capacitor-secure-storage-plugin` | Hard-codes `afterFirstUnlock`, which is not a this-device-only class. |
+| `@aparajita/capacitor-secure-storage` (shipped first, in SolarnodeCC/Qesto#1039) | No Capacitor 9 release. 8.0.1 declares `@capacitor/core`/`ios`/`android` `^8` as regular dependencies, and its `Package.swift` requires `capacitor-swift-pm` from 8.0.0 (8.x only), which a Capacitor 9 SPM project cannot resolve. It also pulled in KeychainSwift. It blocked the Capacitor 9 upgrade (SolarnodeCC/Qesto#1035), so it was replaced by the in-repo plugin before any iOS build shipped. No stored items needed migrating. |
 
 ### Security review (qesto-security, 2026-12-17)
 
@@ -117,7 +119,7 @@ In the **iOS shell only**, the session JWT is kept in the iOS Keychain and rotat
 |---|---|---|
 | M1 | No reuse detection on rotation. KV is not atomic, so a stolen copy rotated first wins silently. | Mark rotated tokens; presenting a rotated token bumps the session epoch (kills the family). Or move rotation to D1 with a conditional UPDATE. |
 | M2 | No absolute session lifetime: every launch renews for 14 days. The epoch compares against `iat`, which a refresh served from a stale KV point of presence right after a password reset can outlive. | Add an `auth_time` claim at login, carried through `/refresh`. Compare the epoch against `auth_time`, and cap `now - auth_time` at about 90 days. |
-| L5 | KeychainSwift (`~> 21.0`) floats in the podspec. | When `ios/` is added, commit `ios/App/Podfile.lock` and pin KeychainSwift exactly. |
+| L5 | ~~KeychainSwift (`~> 21.0`) floats in the podspec.~~ **Closed:** the in-repo plugin calls the Security framework directly and has no third-party native dependency. | n/a |
 | L6 | No dedicated rate limit on `/api/auth/refresh` (pre-existing). | Add a sustained per-user limit next to `/api/auth/request`. |
 
 ### Known gaps
@@ -137,6 +139,7 @@ These steps run on the same setup as the checklist above. Shell builds need `VIT
 5. Airplane mode, relaunch. Expect the Keychain token not to be deleted. Back online, relaunch: signed in.
 6. Delete the app, reinstall, launch. Expect to be signed out (the token from the previous install is discarded).
 7. Web Inspector: `localStorage`, `sessionStorage` and cookies hold no session token.
+8. The in-repo plugin builds: Xcode resolves the `QestoCapacitorKeychain` package that `cap sync ios` writes into `ios/App/CapApp-SPM/Package.swift`, and compiles it without warnings. In Web Inspector, `await Capacitor.Plugins.QestoKeychain.get({ key: 'qesto_session_jwt' })` returns `{ value: … }` after sign-in. This Swift has never been compiled, because no Mac was available when it was written.
 
 Record the results here and change the status line to "Verified on simulator".
 
@@ -188,3 +191,22 @@ Needs the Android SDK and an emulator:
 
 Record the observed result here and change the status line to "Verified on emulator".
 
+## Toolchain update — Capacitor 9 (2026-12-17)
+
+The shell moved from Capacitor 7 to 9 in one coordinated change: `@capacitor/core`, `cli`, `ios` and `android` are on `^9.2.0`, and `app`, `preferences` and `push-notifications` are on `^9.0.2`. Keep these majors matched; a CLI ahead of core is unsupported. `@capacitor/cli@9.2.0` is the first 9.x release that depends on `tar ^8.0.2`, which retired the `tar` audit acceptance (DD-02, `ops/ci/audit-allowlist.json`).
+
+Developer minimums, from the official 8.0 and 9.0 migration guides:
+
+| | Minimum |
+|---|---|
+| Node | 24 (`.nvmrc`, `engines`); CI already runs 24 |
+| Xcode / iOS deployment target | 27 / 16.0 |
+| Android Studio | 2026.1.4 |
+| AGP / Gradle wrapper | 9.4.1 / 9.8.2 |
+| minSdk / compileSdk / targetSdk | 26 / 37 / 37 |
+
+`ios/` and `android/` are generated, not committed. If you have a local project from Capacitor 7, either delete it and run `npx cap add ios|android`, or run `npx cap migrate`. Then work through the manual steps the guide lists: the SwiftUI entry point on iOS, and the edge-to-edge and Gradle cleanups on Android. Re-run `npm run cap:sync` afterwards.
+
+Config change: Capacitor 9 no longer supports the deprecated iOS `alert` push presentation option. `PushNotifications.presentationOptions` is now `['badge', 'sound', 'banner', 'list']`.
+
+Keychain plugin: `@aparajita/capacitor-secure-storage` has no Capacitor 9 release, so the upgrade replaced it with the in-repo `QestoKeychain` plugin (`packages/capacitor-keychain`, installed as `file:packages/capacitor-keychain`). Its `Package.swift` follows the official Capacitor 9 plugins: `github.com/ionic-team/capacitor.git` from `9.0.0`, iOS 16. A CocoaPods podspec is included for CocoaPods projects. It is iOS-only, so Android skips it. `tests/unit/capacitor-keychain-plugin.test.ts` pins the SPM, podspec and JS names to what the CLI derives and the Swift package floor to the app's Capacitor major, so when you bump Capacitor, bump `from:` in `Package.swift` and the `peerDependencies` floor together. Checked with CLI 9.2.0 on Linux: `cap add ios` lists `@qesto/capacitor-keychain@1.0.0`, writes `.package(name: "QestoCapacitorKeychain", path: "../../../packages/capacitor-keychain")` into `CapApp-SPM/Package.swift` and `QestoKeychainPlugin` into `packageClassList`, and `cap add android` skips it.

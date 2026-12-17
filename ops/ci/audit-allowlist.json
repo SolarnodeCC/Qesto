@@ -11,15 +11,8 @@
     "reports GHSA-fc5q-39xc-vjpf against the locked picomatch@4.0.4 (or 4.0.7), so `npm audit`",
     "flags none of those packages; keeping the name-based entries would only mask NEW advisories",
     "on them. If the advisory is re-published, re-assess from scratch.",
-    "Remaining entry (tar) is blocked on a coordinated Capacitor 7→9 migration, not on review",
-    "throughput: the Dependabot PR that bumps @capacitor/cli alone is unsafe (see the entry)."
+    "2026-12-17: the tar entry (advisories fixed only in tar >=8.0.2) was REMOVED by the coordinated",
+    "Capacitor 7→9 upgrade: @capacitor/cli@9.2.0 depends on tar ^8.0.2. The list is now empty; keep it so."
   ],
-  "allow": [
-    {
-      "name": "tar",
-      "severity": "high",
-      "reason": "Multiple node-tar advisories (e.g. GHSA-6wwr-g865-f46r nested-symlink extraction-root escape, GHSA-7c32-79xj-j3jp path-reservation resource exhaustion) affect tar <8.0.2; locked tar@7.5.22. devDependency only: reached solely through @capacitor/cli@7 (dependency `tar ^7.5.3`), absent from `npm ls --omit=dev`, the Pages Functions bundle and dist/. The Capacitor CLI uses tar to unpack its own bundled native-project templates on a developer's machine (`cap add`/`cap sync`); CI never runs it (`npm ci --ignore-scripts`), and it never extracts attacker-supplied archives. The only fix is @capacitor/cli@9 (`tar ^8.0.2`), which requires Node >=24 and matching @capacitor/core/ios/android and plugin majors — a two-major Capacitor 7→9 migration with native-shell re-verification. Dependabot PR #1030 bumps the CLI alone (leaving core/ios/android on 7) and is not safe to merge as-is. Accepted 2026-12-17 for 30 days; complete the Capacitor 9 migration before expiry. NOTE: this name-based entry would also mask any NEW high advisory on tar until it expires.",
-      "expires": "2027-01-16"
-    }
-  ]
+  "allow": []
 }

@@ -59,19 +59,20 @@ export function __setVaultStoreForTests(store: VaultStore | null): void {
 }
 
 function keychainStore(): Promise<VaultStore> {
-  storePromise ??= import('@aparajita/capacitor-secure-storage')
-    .then(({ SecureStorage, KeychainAccess }) => ({
+  // In-repo plugin (packages/capacitor-keychain). Every item it writes is
+  // `whenUnlockedThisDeviceOnly` and never iCloud-synced; that policy is fixed
+  // natively, not passed from here.
+  storePromise ??= import('./native-keychain')
+    .then(({ QestoKeychain }) => ({
       async get(key: string) {
-        const value = await SecureStorage.get(key, false, false)
+        const { value } = await QestoKeychain.get({ key })
         return typeof value === 'string' && value.length > 0 ? value : null
       },
       async set(key: string, value: string) {
-        // sync=false: local keychain only. ThisDeviceOnly: not migrated to a
-        // new device through backups.
-        await SecureStorage.set(key, value, false, false, KeychainAccess.whenUnlockedThisDeviceOnly)
+        await QestoKeychain.set({ key, value })
       },
       async remove(key: string) {
-        await SecureStorage.remove(key, false)
+        await QestoKeychain.remove({ key })
       },
       // Not a secret, so plain (unencrypted) Preferences is the right place.
       async hasInstallMarker() {
