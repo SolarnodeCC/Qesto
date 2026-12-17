@@ -275,4 +275,55 @@ describe('CSRF / Origin validation', () => {
       expect(res.status).toBe(403)
     })
   })
+  // ADR-0042 amendment 2026-12-17: the Capacitor iOS shell serves the bundle
+  // from capacitor://localhost and calls https://qesto.cc cross-origin.
+  describe('Capacitor native shell origin', () => {
+    function prodEnv(db: D1Mock): Env {
+      return { ...makeEnv(db), ENV: 'production', PAGES_URL: 'https://qesto.cc', API_URL: 'https://qesto.cc' } as Env
+    }
+
+    async function post(origin: string) {
+      const jwt = await signJwt({ sub: 'u1', email: 'u1@example.com' }, TEST_JWT_SECRET, 3600)
+      return createApp().fetch(
+        new Request('https://qesto.cc/api/sessions', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie: `qesto_session=${jwt}`, origin },
+          body: JSON.stringify({ title: 't' }),
+        }),
+        prodEnv(new D1Mock()),
+      )
+    }
+
+    it('accepts a POST from capacitor://localhost and echoes it in CORS', async () => {
+      const res = await post('capacitor://localhost')
+      expect(res.status).not.toBe(403)
+      expect(res.headers.get('access-control-allow-origin')).toBe('capacitor://localhost')
+      expect(res.headers.get('access-control-allow-credentials')).toBe('true')
+    })
+
+    it('answers the CORS preflight from capacitor://localhost', async () => {
+      const res = await createApp().fetch(
+        new Request('https://qesto.cc/api/sessions', {
+          method: 'OPTIONS',
+          headers: {
+            origin: 'capacitor://localhost',
+            'access-control-request-method': 'POST',
+            'access-control-request-headers': 'content-type,x-qesto-client',
+          },
+        }),
+        prodEnv(new D1Mock()),
+      )
+      expect(res.headers.get('access-control-allow-origin')).toBe('capacitor://localhost')
+      expect(res.headers.get('access-control-allow-credentials')).toBe('true')
+    })
+
+    it('rejects other capacitor:// hosts and the Android https://localhost origin', async () => {
+      for (const origin of ['capacitor://evil', 'https://localhost']) {
+        const res = await post(origin)
+        expect(res.status).toBe(403)
+        expect(((await res.json()) as { error: { code: string } }).error.code).toBe('forbidden_origin')
+        expect(res.headers.get('access-control-allow-origin')).toBeNull()
+      }
+    })
+  })
 })

@@ -27,4 +27,10 @@ describe('isTrustedBrowserOrigin', () => {
     expect(isTrustedBrowserOrigin(PROD, preview, 'https://abc123.qesto.pages.dev')).toBe(true)
     expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'https://abc123.qesto.pages.dev')).toBe(false)
   })
+
+  it('trusts the Capacitor iOS shell, not other capacitor:// hosts or Android https://localhost', () => {
+    expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'capacitor://localhost')).toBe(true)
+    expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'capacitor://evil')).toBe(false)
+    expect(isTrustedBrowserOrigin(PROD, URL_PROD, 'https://localhost')).toBe(false)
+  })
 })
