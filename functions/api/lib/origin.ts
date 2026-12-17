@@ -63,10 +63,40 @@ export function isNativeShellOrigin(raw: string | null | undefined): boolean {
 }
 
 /**
+ * Origins of Qesto's Android Capacitor shell (ADR-0042, amendment 2026-12-17 —
+ * "Android shell origin: Bearer-only").
+ *
+ * Android serves the bundle from `https://localhost` (`androidScheme: 'https'`,
+ * default hostname). Real browsers produce that SAME origin for a local HTTPS
+ * dev server on port 443, and those browsers hold the qesto.cc SameSite=None
+ * session cookie. So this origin gets NO cookie authority anywhere:
+ *   • CORS echoes it WITHOUT `Access-Control-Allow-Credentials` (app.ts), so a
+ *     page on it cannot read cookie-authenticated responses;
+ *   • CSRF lets an unsafe request from it through only when it carries no
+ *     Cookie header at all (middleware/csrf.ts);
+ *   • `isTrustedBrowserOrigin` stays false, so the WS presenter cookie is
+ *     refused — the shell authenticates with the `qesto.bearer.` subprotocol.
+ * The shell itself sends `credentials: 'omit'` and a Bearer token
+ * (src/api/client.ts). A Bearer token is never ambient, so there is nothing
+ * for a forged request to ride on.
+ *
+ * Do NOT add this to NATIVE_SHELL_ORIGINS (which is cookie-trusted).
+ */
+export const BEARER_ONLY_SHELL_ORIGINS: readonly string[] = ['https://localhost']
+
+/** Exact match (after URL normalisation) against BEARER_ONLY_SHELL_ORIGINS. */
+export function isBearerOnlyShellOrigin(raw: string | null | undefined): boolean {
+  const origin = normaliseOrigin(raw?.trim())
+  return origin !== null && BEARER_ONLY_SHELL_ORIGINS.includes(origin)
+}
+
+/**
  * Same trust rule the CSRF middleware applies to credentialed browser requests:
  * the configured frontend origin, this API's own origin (Pages previews call
  * their co-located Functions), the native shell (NATIVE_SHELL_ORIGINS), or
  * loopback only when this API is itself local or in dev/staging. Used where CSRF middleware cannot run (WebSocket upgrade).
+ * The Android shell origin (BEARER_ONLY_SHELL_ORIGINS, `https://localhost`) is
+ * deliberately NOT trusted here: it presents via the bearer subprotocol.
  */
 export function isTrustedBrowserOrigin(
   env: Pick<Env, 'PAGES_URL' | 'API_URL' | 'ENV'>,
