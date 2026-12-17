@@ -83,6 +83,7 @@
 | [ADR-0071](./ADR-0071-design-system-v1.md) | Design System v1: token aliases, icon policy, component radius | Frontend | Accepted |
 | [ADR-0072](./ADR-0072-theming-mechanisms.md) | Theming mechanisms: three bounded systems | Frontend | Accepted |
 | [ADR-0073](./ADR-0073-atomic-rate-limiting-workers-api.md) | Atomic Rate Limiting via Workers Rate Limiting API | Security | Implemented |
+| [ADR-0075](./ADR-0075-usage-based-billing.md) | Usage-Based Billing — Pay per Active Participant | Billing | Proposed |
 | [ADR-AI-Latency](./ADR-AI-Latency.md) | Workers AI Latency Budgets & Precomputation Strategy | AI/Performance | Accepted |
 | [ADR-DO-Timers](./ADR-DO-Timers.md) | Timer Semantics in Durable Objects | Realtime | Accepted |
 | [ADR-KV-Tenant-Conventions](./ADR-KV-Tenant-Conventions.md) | KV Key Scoping & Tenant-Isolation Conventions | Data | Accepted |

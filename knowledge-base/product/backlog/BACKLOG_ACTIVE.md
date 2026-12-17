@@ -302,6 +302,35 @@ From the comprehensive security audit conducted 2026-07-08, all HIGH and MEDIUM 
 
 ---
 
+## Usage-based billing — pay per active participant (ADR-0075, proposed 2026-12-17)
+
+PO direction 2026-12-17: replace the fixed monthly per-host fee with **postpaid consumption billing per active participant per session** (Stripe Billing Meters, invoiced monthly in arrears), all features open on the paid account, SAML/enterprise stays contract. Analysis and design: [`ADR-0075-usage-based-billing.md`](../../adr/ADR-0075-usage-based-billing.md). **Not yet committed to a train** — promote Train A once `BILL-USAGE-ADR-01` is Done (prices set, ADR Accepted).
+
+**Ships OFF.** New flag `USAGE_BILLING_ENABLED = "false"`; `STRIPE_PAYMENTS_ENABLED` stays `"false"` until Train A + B are done. Stripe test mode + test clocks throughout.
+
+### Train A — metering & collection (~40 pts)
+
+| ID | Pts | Pri | Owner agent | Status | Acceptance signal |
+|----|----:|-----|-------------|--------|-------------------|
+| `BILL-USAGE-ADR-01` | 3 | P0 | PO + architect | **Open** | Price per active participant, free allowance and volume tiers decided; open questions in ADR-0075 answered; ADR-0075 → Accepted |
+| `BILL-USAGE-METER-01` | 8 | P0 | backend | **Open** | `SessionRoom` keeps a per-session set of `voterId`s with ≥1 interaction; DO `/close` (incl. idempotent replay) returns `activeParticipants`; `lifecycle-close.ts` and `stale-session-sweep.ts` write one `usage_events` row per session via `INSERT OR IGNORE` in the close batch (`UNIQUE(session_id, metric)`); ledger stores counts only; `billable` derived from the **stored** tier (ADR-0074 safe) |
+| `BILL-USAGE-TIER-01` | 8 | P0 | backend + frontend | **Open** | `payg` tier in `PLAN_QUOTAS` (all features except `samlSso`, no session quota, safety participant cap), `validPlan`/`validTier`/`src/config/plans.ts`/catalog/admin updated; D1 migration `0084_*` rebuilds `users` CHECK (`.sql` + `.verify.sql` + `.meta.toml`), rehearsed on preview; `starter` rows mapped to `payg` |
+| `BILL-USAGE-STRIPE-01` | 8 | P0 | backend + devops | **Open** | Meter + graduated metered price created in Stripe (test, then live), ids in `wrangler.toml [vars]`; `stripe-client.ts` gains meter events, invoice preview, meter event summaries; hourly reporter in `worker/scheduled-jobs.ts` with `identifier=usage_events.id`, backoff, circuit breaker; alert on rows unreported > 7 days (35-day Stripe window); daily ledger-vs-Stripe reconciliation |
+| `BILL-USAGE-CHECKOUT-01` | 5 | P0 | backend | **Open** | `POST /api/billing/checkout` for `payg` uses the metered price without quantity, Stripe Tax on, `requireVerifiedEmail` kept; `tierFromPriceId` → `payg`; webhooks handle `invoice.paid`, `past_due` blocks new sessions (never live ones), final failure → `free` |
+| `BILL-USAGE-SEC-01` | 3 | P0 | security | **Open** | Review of bot/leaked-code bill inflation, double-billing paths (close replay, sweep race), webhook + reporter idempotency, privacy of the ledger; no open HIGH findings |
+| `BILL-USAGE-TEST-01` | 5 | P0 | tester + e2e-tester | **Open** | Unit tests for active-participant counting, ledger idempotency, reporter retry/ageing, tier mapping, webhook transitions; E2E checkout → sessions → invoice using a Stripe test clock |
+
+### Train B — customer experience & extension (~24 pts)
+
+| ID | Pts | Pri | Owner agent | Status | Acceptance signal |
+|----|----:|-----|-------------|--------|-------------------|
+| `BILL-USAGE-CAPS-01` | 8 | P1 | backend + frontend | **Open** | Host-set monthly spending cap; Resend emails at 80 % / 100 %; at 100 % new sessions blocked, live sessions continue; host-set max participants enforced at DO admission |
+| `BILL-USAGE-UI-01` | 8 | P1 | frontend + i18n | **Open** | `Pricing.tsx` + `src/config/plans.ts` show per-participant pricing; Settings shows usage this month + estimated invoice (`invoices.createPreview`); EN/NL/ES/DE/FR strings; `vs/compareData.ts` updated |
+| `BILL-USAGE-AI-METER-01` | 5 | P2 | backend + ai-engineer | **Open** | Additional metrics `ai_insight_runs` and `caption_minutes` in `usage_events` + Stripe meters (priced or zero-rated per PO) |
+| `BILL-USAGE-LEGAL-01` | 3 | P1 | PO + marketing + knowledge | **Open** | `Terms.tsx`/`Legal.tsx` state billing in arrears, minimum charge, price-change notice; `help/billing.md` rewritten + `HELP_VECTORIZE` re-seeded; customer communication sent ≥ 30 days before any live subscription is migrated |
+
+---
+
 ## Explicitly not in active scope
 
 | Item | Reason | Promote when |
@@ -333,6 +362,7 @@ See [`.claude/skills/HANDOFFS.md`](../../../.claude/skills/HANDOFFS.md) edges E3
 
 | Date | Change |
 |------|--------|
+| 2026-12-17 | Usage-based billing analysis: [ADR-0075](../../adr/ADR-0075-usage-based-billing.md) **Proposed**; `BILL-USAGE-*` Train A (40 pts) + Train B (24 pts) added as uncommitted section pending `BILL-USAGE-ADR-01` |
 | 2026-07-30 | ADR-0073 **WS-3/4/5 Done** — Tier A+B migrate + cleanup; audit [`ADR0073_WS3_WS5_AUDIT.md`](../../operations/ADR0073_WS3_WS5_AUDIT.md); ADR Implemented; flag still false |
 | 2026-07-30 | ADR-0073 WS-1b + WS-2 **Done (code)** — AE dims, burst harness, API-key canary behind flag; evidence [`ADR0073_WS1B_WS2_EVIDENCE.md`](../../operations/ADR0073_WS1B_WS2_EVIDENCE.md) |
 | 2026-07-30 | ADR-0073 **Accepted**; WS-0 + WS-1 Done (bindings + facade); Train A promoted in RT-02 addendum — [`ADR0073_WS0_WS1_EVIDENCE.md`](../../operations/ADR0073_WS0_WS1_EVIDENCE.md) |
