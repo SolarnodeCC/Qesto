@@ -317,13 +317,149 @@ describe('CSRF / Origin validation', () => {
       expect(res.headers.get('access-control-allow-credentials')).toBe('true')
     })
 
-    it('rejects other capacitor:// hosts and the Android https://localhost origin', async () => {
+    it('rejects other capacitor:// hosts and a cookie-carrying https://localhost request', async () => {
       for (const origin of ['capacitor://evil', 'https://localhost']) {
         const res = await post(origin)
         expect(res.status).toBe(403)
         expect(((await res.json()) as { error: { code: string } }).error.code).toBe('forbidden_origin')
-        expect(res.headers.get('access-control-allow-origin')).toBeNull()
+        if (origin === 'capacitor://evil') {
+          expect(res.headers.get('access-control-allow-origin')).toBeNull()
+        } else {
+          // https://localhost is the Bearer-only Android shell: CORS echoes it,
+          // but never with credentials (see the Android describe below).
+          expect(res.headers.get('access-control-allow-credentials')).toBeNull()
+        }
+      }
+    })
+  })
+
+  // ADR-0042 amendment 2026-12-17 ("Android shell origin: Bearer-only"): the
+  // Android Capacitor shell runs on https://localhost — an origin real
+  // browsers also produce for local HTTPS dev servers. It gets CORS without
+  // credentials and passes CSRF only when it carries no cookie.
+  describe('Capacitor Android shell origin (Bearer-only)', () => {
+    const ORIGIN = 'https://localhost'
+
+    function prodEnv(): Env {
+      return { ...makeEnv(new D1Mock()), ENV: 'production', PAGES_URL: 'https://qesto.cc', API_URL: 'https://qesto.cc' } as Env
+    }
+
+    async function bearer() {
+      return signJwt({ sub: 'u1', email: 'u1@example.com' }, TEST_JWT_SECRET, 3600)
+    }
+
+    async function post(headers: Record<string, string>) {
+      return createApp().fetch(
+        new Request('https://qesto.cc/api/sessions', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: ORIGIN, ...headers },
+          body: JSON.stringify({ title: 't' }),
+        }),
+        prodEnv(),
+      )
+    }
+
+    async function expectForbidden(res: Response) {
+      expect(res.status).toBe(403)
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe('forbidden_origin')
+    }
+
+    it('lets a cookie-less Bearer POST through, with CORS but no credentials', async () => {
+      const res = await post({ authorization: `Bearer ${await bearer()}` })
+      expect(res.status).not.toBe(403)
+      expect(res.headers.get('access-control-allow-origin')).toBe(ORIGIN)
+      expect(res.headers.get('access-control-allow-credentials')).toBeNull()
+    })
+
+    it('lets an unauthenticated cookie-less POST through CSRF (login has nothing to forge)', async () => {
+      const res = await createApp().fetch(
+        new Request('https://qesto.cc/api/auth/password/login', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: ORIGIN },
+          body: JSON.stringify({ email: 'nobody@example.com', password: 'x' }),
+        }),
+        prodEnv(),
+      )
+      const body = (await res.clone().json().catch(() => null)) as { error?: { code?: string } } | null
+      expect(body?.error?.code).not.toBe('forbidden_origin')
+    })
+
+    it('rejects a POST carrying the session cookie (loopback CSRF), even with a Bearer header', async () => {
+      const jwt = await bearer()
+      await expectForbidden(await post({ cookie: `qesto_session=${jwt}` }))
+      await expectForbidden(await post({ cookie: `qesto_session=${jwt}`, authorization: `Bearer ${jwt}` }))
+    })
+
+    it('rejects a POST carrying only the impersonation cookie or any other cookie', async () => {
+      await expectForbidden(await post({ cookie: 'qesto_impersonation=x' }))
+      await expectForbidden(await post({ cookie: 'unrelated=1' }))
+    })
+
+    it('rejects a text/plain simple-request POST with the cookie', async () => {
+      const res = await createApp().fetch(
+        new Request('https://qesto.cc/api/sessions', {
+          method: 'POST',
+          headers: { 'content-type': 'text/plain', origin: ORIGIN, cookie: `qesto_session=${await bearer()}` },
+          body: JSON.stringify({ title: 't' }),
+        }),
+        prodEnv(),
+      )
+      await expectForbidden(res)
+    })
+
+    it('answers the preflight without Access-Control-Allow-Credentials', async () => {
+      const res = await createApp().fetch(
+        new Request('https://qesto.cc/api/sessions', {
+          method: 'OPTIONS',
+          headers: {
+            origin: ORIGIN,
+            'access-control-request-method': 'POST',
+            'access-control-request-headers': 'content-type,authorization,x-qesto-client',
+          },
+        }),
+        prodEnv(),
+      )
+      expect(res.headers.get('access-control-allow-origin')).toBe(ORIGIN)
+      expect(res.headers.get('access-control-allow-credentials')).toBeNull()
+    })
+
+    it('never grants credentialed CORS reads to https://localhost', async () => {
+      const res = await createApp().fetch(
+        new Request('https://qesto.cc/api/auth/me', {
+          method: 'GET',
+          headers: { origin: ORIGIN, cookie: `qesto_session=${await bearer()}` },
+        }),
+        prodEnv(),
+      )
+      expect(res.headers.get('access-control-allow-credentials')).toBeNull()
+    })
+
+    it('does not widen to other loopback HTTPS ports', async () => {
+      const res = await createApp().fetch(
+        new Request('https://qesto.cc/api/sessions', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: 'https://localhost:8443', authorization: `Bearer ${await bearer()}` },
+          body: JSON.stringify({ title: 't' }),
+        }),
+        prodEnv(),
+      )
+      await expectForbidden(res)
+      expect(res.headers.get('access-control-allow-origin')).toBeNull()
+    })
+
+    it('keeps the iOS shell and the frontend origin credentialed', async () => {
+      for (const origin of ['capacitor://localhost', 'https://qesto.cc']) {
+        const res = await createApp().fetch(
+          new Request('https://qesto.cc/api/sessions', {
+            method: 'OPTIONS',
+            headers: { origin, 'access-control-request-method': 'POST' },
+          }),
+          prodEnv(),
+        )
+        expect(res.headers.get('access-control-allow-origin')).toBe(origin)
+        expect(res.headers.get('access-control-allow-credentials')).toBe('true')
       }
     })
   })
 })
+
