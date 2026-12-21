@@ -15,7 +15,7 @@ test.describe('Session wizard host funnel', () => {
     await expectAuthenticatedDashboard(page)
 
     const title = `E2E Wizard ${Date.now()}`
-    const { sessionId } = await createSessionViaWizard(page, {
+    await createSessionViaWizard(page, {
       title,
       goal: 'Validate the host wizard funnel end-to-end.',
       questionPrompt: 'How is the team doing?',
