@@ -21,9 +21,23 @@ const platformChecks = [
   { path: '/platform/v6-sunset', expect: '"v6MaintenanceEnd"' },
 ]
 
+// A just-created *.pages.dev deployment can still answer 404 from some edge
+// nodes (same race verify-deploy.mjs already retries). Other statuses fail
+// immediately so a real missing route is not masked.
+async function fetchWithRetry(url, init) {
+  let res
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    res = await fetch(url, init)
+    if (res.ok || (res.status !== 404 && res.status < 500) || attempt === 6) break
+    console.warn(`  ${res.status} from ${url}; retrying (${attempt}/5)…`)
+    await new Promise((r) => setTimeout(r, 3000))
+  }
+  return res
+}
+
 async function checkJson(path, expect) {
   const url = `${API}${path}`
-  const res = await fetch(url)
+  const res = await fetchWithRetry(url)
   const body = await res.text()
   if (!res.ok) {
     console.error(`✗ ${path} HTTP ${res.status}`)
@@ -42,7 +56,7 @@ async function checkJson(path, expect) {
 // got a 401, unnoticed because the step never ran. Use the real health probe.
 async function checkHealth() {
   const url = `${BASE}/api/admin/health`
-  const res = await fetch(url)
+  const res = await fetchWithRetry(url)
   const json = await res.json().catch(() => null)
   if (!res.ok) {
     console.error(`✗ /api/admin/health HTTP ${res.status}`)
@@ -59,7 +73,7 @@ async function checkHealth() {
 
 async function checkAdminBindings() {
   const url = `${BASE}/api/admin/health`
-  const res = await fetch(url, { headers: { accept: 'application/json' } })
+  const res = await fetchWithRetry(url, { headers: { accept: 'application/json' } })
   const json = await res.json()
   if (!res.ok) {
     console.error(`✗ /api/admin/health HTTP ${res.status}`)
@@ -97,7 +111,7 @@ async function checkSessionDraft() {
   // Note: This test only checks unauthenticated session info endpoint (read-only).
   // Full e2e (create → questions → WebSocket) requires auth + magic-link flow.
   const url = `${API}/sessions`
-  const res = await fetch(url, { method: 'OPTIONS' })
+  const res = await fetchWithRetry(url, { method: 'OPTIONS' })
   // Expect 200/OK, 204 (the CORS middleware answers a preflight with No Content),
   // 401/Unauthorized (auth required) or 405/Method Not Allowed.
   if (![200, 204, 401, 405].includes(res.status)) {
