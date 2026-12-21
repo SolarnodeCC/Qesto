@@ -410,11 +410,10 @@ export default function FeaturePageTemplate({
           </div>
         </section>
       )}
-      {faqJsonLd && (
-        <script type="application/ld+json">
-          {JSON.stringify(faqJsonLd)}
-        </script>
-      )}
+      {/* FAQ JSON-LD is not rendered as an inline <script>: CSP in public/_headers
+          only allows the shell's hashed JSON-LD. faqJsonLd remains on the props
+          type for callers / future nonce-based CSP. */}
+      {void faqJsonLd}
 
       {/* Bottom CTA */}
       <section aria-labelledby="feature-cta-heading" className="py-16 md:py-24">

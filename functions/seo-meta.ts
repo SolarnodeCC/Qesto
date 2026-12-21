@@ -566,16 +566,13 @@ class AppendExtraHead {
     }
     // robots is rewritten in-place on the existing shell <meta name="robots"> —
     // do not append a second tag here.
-    const jsonLdEntries = this.seo.jsonLd
-      ? Array.isArray(this.seo.jsonLd)
-        ? this.seo.jsonLd
-        : [this.seo.jsonLd]
-      : []
-    for (const entry of jsonLdEntries) {
-      // Strip raw '<' so a hostile description cannot break out of </script>.
-      const payload = JSON.stringify(entry).replace(/</g, '\\u003c')
-      tags.push(`<script type="application/ld+json" data-qesto-jsonld="true">${payload}</script>`)
-    }
+    //
+    // JSON-LD: do NOT append extra <script type="application/ld+json"> tags here.
+    // public/_headers pins script-src to a sha256 of the shell's static JSON-LD
+    // (index.html) so every additional inline script is blocked by CSP and
+    // floods the console on marketing pages. Per-route FAQ/schema stays in
+    // ROUTE_SEO.jsonLd for future nonce-based CSP; crawlers still get the
+    // Organization/WebSite/SoftwareApplication graph from the shell.
     element.append(tags.join('\n    '), { html: true })
   }
 }

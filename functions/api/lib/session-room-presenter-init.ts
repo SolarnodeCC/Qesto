@@ -123,7 +123,9 @@ export async function sendInit(self: SessionRoomContext, ws: WebSocket, att: Att
         questionIndex,
         questionTotal: allQs.length,
         results: { counts, total },
-        participants: self.ctx.getWebSockets().length,
+        // Count voters only — the host/presenter socket must not inflate the
+        // "N participants connected" badge (capacity already uses role:voter).
+        participants: self.ctx.getWebSockets('role:voter').length,
         energizer,
         expiresAt: meta.questionExpiresAt ?? null,
         paused: meta.paused === true,
@@ -234,7 +236,8 @@ export function canControlSession(att: Attachment): boolean {
 }
 
 export async function broadcastParticipants(self: SessionRoomContext): Promise<void> {
-  const count = self.ctx.getWebSockets().length
+  // Match the join-capacity metric: only role:voter sockets count as participants.
+  const count = self.ctx.getWebSockets('role:voter').length
   const msg = serverMessage({
     type: 'participants',
     data: { count },
