@@ -96,7 +96,7 @@
   },
   "dependencies": {
     "hono": "^4.13.23",
-    "lucide-react": "^1.91.0",
+    "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-qr-code": "^2.2.0",
