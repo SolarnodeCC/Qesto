@@ -113,7 +113,7 @@
     "@capacitor/push-notifications": "^9.0.2",
     "@cloudflare/workers-types": "^4.20260702.1",
     "@eslint/js": "^10.0.1",
-    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@playwright/test": "^1.65.1",
     "@qesto/capacitor-keychain": "file:packages/capacitor-keychain",
     "@tailwindcss/vite": "^4.3.5",
