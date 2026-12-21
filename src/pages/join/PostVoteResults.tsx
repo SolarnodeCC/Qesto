@@ -1,4 +1,4 @@
-import { Check, Sparkles } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useT } from '../../i18n'
 import { useCountUp } from '../../hooks/useCountUp'
 
@@ -57,11 +57,6 @@ export function PostVoteResults({ questionKind, ordered, resultsTotal, myVotes }
         <Check size={16} aria-hidden="true" />
         {t('vote_recorded')}
       </p>
-      <div className="flex items-center gap-2 text-[12px] text-violet-600 font-medium">
-        <Sparkles size={12} aria-hidden="true" />
-        <span>{t('workers_ai_recap_status')}</span>
-      </div>
-
       {resultsTotal > 0 && (
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-pulse-500 dark:text-[var(--text-secondary)] flex items-center gap-1.5">

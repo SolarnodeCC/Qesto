@@ -199,8 +199,9 @@ export default function Results() {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [exportHint, setExportHint] = useState<string | null>(null)
   const userId = auth.status === 'authenticated' ? auth.user.id : undefined
-  const { data: quotaData } = useQuotaUsage(userId)
+  const { data: quotaData, loading: quotaLoading } = useQuotaUsage(userId)
   const canExportCsv = quotaData?.quotas.features_unlocked.resultsExport === true
+  const canInsightsAI = !quotaLoading && quotaData?.quotas.features_unlocked.insightsAI === true
 
   const load = useCallback(async () => {
     if (!id) return
@@ -341,8 +342,8 @@ export default function Results() {
         </div>
       )}
 
-      {(session.status === 'closed' || session.status === 'archived') && (
-        <SimilarSessionsResultsPanel sessionId={session.id} />
+      {(session.status === 'closed' || session.status === 'archived') && canInsightsAI && (
+        <SimilarSessionsResultsPanel sessionId={session.id} enabled={canInsightsAI} />
       )}
 
       <div className="flex flex-col gap-2">

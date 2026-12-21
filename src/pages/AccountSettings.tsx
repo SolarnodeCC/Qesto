@@ -58,8 +58,12 @@ export default function AccountSettings() {
   const [teamsLoading, setTeamsLoading] = useState(true)
   const [invoices, setInvoices] = useState<InvoiceRow[]>([])
   const [hasBillingProfile, setHasBillingProfile] = useState<boolean | null>(null)
-  const [billingDisabled, setBillingDisabled] = useState(false)
-  const [invoicesLoading, setInvoicesLoading] = useState(false)
+  // Prefer /api/auth/me.billingEnabled so we never flash Manage billing / fire a
+  // doomed invoices request when Stripe is off for this deploy (#1069).
+  const billingDisabledFromAuth =
+    auth.status === 'authenticated' && auth.user.billingEnabled === false
+  const [billingDisabled, setBillingDisabled] = useState(billingDisabledFromAuth)
+  const [invoicesLoading, setInvoicesLoading] = useState(!billingDisabledFromAuth)
   const [portalLoading, setPortalLoading] = useState(false)
   const [revokeState, setRevokeState] = useState<'idle' | 'pending' | 'done' | 'error'>('idle')
   const [billingError, setBillingError] = useState<string | null>(null)
@@ -76,15 +80,30 @@ export default function AccountSettings() {
 
   useEffect(() => {
     if (auth.status !== 'authenticated') return
+    // Capability from /me: skip the invoices probe entirely when Stripe is off.
+    if (auth.user.billingEnabled === false) {
+      setInvoices([])
+      setHasBillingProfile(false)
+      setBillingDisabled(true)
+      setInvoicesLoading(false)
+      return
+    }
+    setBillingDisabled(false)
     setInvoicesLoading(true)
     void fetchBillingInvoices()
       .then((res) => {
         if (res.ok) {
+          // Soft-disable envelope from a stale client / race with flag flip.
+          if (res.data.billingEnabled === false) {
+            setInvoices([])
+            setHasBillingProfile(false)
+            setBillingDisabled(true)
+            return
+          }
           setInvoices(res.data.invoices)
           setHasBillingProfile(true)
           setBillingDisabled(false)
         } else if (res.error.code === 'stripe_disabled') {
-          // Stripe intentionally off for this deployment — hide invoices / portal (#1063).
           setInvoices([])
           setHasBillingProfile(false)
           setBillingDisabled(true)
@@ -100,7 +119,7 @@ export default function AccountSettings() {
         setBillingDisabled(false)
       })
       .finally(() => setInvoicesLoading(false))
-  }, [auth.status])
+  }, [auth])
 
   if (auth.status === 'loading') {
     return (

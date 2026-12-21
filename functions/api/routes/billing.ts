@@ -154,8 +154,15 @@ export function mountBillingRoutes(parent: Hono<{ Bindings: Env; Variables: Vars
   // GET /api/billing/invoices — list Stripe invoices for the authenticated user.
   app.get('/billing/invoices', authMiddleware, async (c) => {
     if (!stripePaymentsEnabled(c.env)) {
+      // Soft-disable: return an empty, successful envelope so a stray client
+      // probe never surfaces as a 503 / "unexpected error" (#1069). Mutation
+      // routes below still refuse with stripe_disabled.
       logEvent({ event: 'stripe.disabled', route: '/api/billing/invoices', trace_id: c.get('trace_id') })
-      return errorResponse(c, 503, STRIPE_DISABLED_CODE, 'Stripe payments are disabled for this deployment')
+      return c.json({
+        ok: true,
+        data: { billingEnabled: false, invoices: [] },
+        trace_id: c.get('trace_id'),
+      })
     }
     const user = c.get('user')
     if (!c.env.STRIPE_SECRET_KEY) {
@@ -168,7 +175,11 @@ export function mountBillingRoutes(parent: Hono<{ Bindings: Env; Variables: Vars
     }
     const stripe = makeStripeClient(c.env.STRIPE_SECRET_KEY)
     const result = await stripe.invoices.list({ customer: record.customerId, limit: 20 })
-    return c.json({ ok: true, data: { invoices: result.data }, trace_id: c.get('trace_id') })
+    return c.json({
+      ok: true,
+      data: { billingEnabled: true, invoices: result.data },
+      trace_id: c.get('trace_id'),
+    })
   })
 
   // POST /api/billing/subscription — upgrade/downgrade/cancel active subscription.

@@ -20,6 +20,8 @@ export type InvoiceRow = {
   hosted_invoice_url: string | null
 }
 
-export async function fetchBillingInvoices(): Promise<ApiResult<{ invoices: InvoiceRow[] }>> {
-  return api<{ invoices: InvoiceRow[] }>('/api/billing/invoices')
+export async function fetchBillingInvoices(): Promise<
+  ApiResult<{ invoices: InvoiceRow[]; billingEnabled?: boolean }>
+> {
+  return api<{ invoices: InvoiceRow[]; billingEnabled?: boolean }>('/api/billing/invoices')
 }

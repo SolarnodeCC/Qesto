@@ -590,8 +590,9 @@ describe('POST /api/sessions/:id/start', () => {
     })
 
     const res = await app.fetch(
-      new Request('http://local/api/sessions/sess_live_team/ws', {
-        // Browsers always send Origin on a WS handshake; cookie presenter auth requires it (P8).
+      new Request('http://local/api/sessions/sess_live_team/ws?as=presenter', {
+        // Browsers always send Origin on a WS handshake; cookie presenter auth
+        // requires it (P8) plus explicit ?as=presenter intent (#1072).
         headers: { upgrade: 'websocket', 'x-qesto-client': 'web', cookie, origin: 'http://local', 'cf-connecting-ip': '127.0.0.1' },
       }),
       env,
@@ -600,5 +601,38 @@ describe('POST /api/sessions/:id/start', () => {
     expect(res.status).toBe(200)
     expect(capture.headers?.get('x-qesto-role')).toBe('presenter')
     expect(capture.headers?.get('x-qesto-permissions')).toContain('energizer:activate')
+  })
+
+  it('keeps a host cookie on /j as voter without ?as=presenter (#1072)', async () => {
+    const db = new D1Mock()
+    const app = createApp()
+    const capture: { headers?: Headers } = {}
+    const env = makeEnv(db, makeCapturingWsDO(capture))
+    const cookie = await cookieFor('owner_1', 'host@example.com')
+    db.sessions.set('sess_live', {
+      id: 'sess_live',
+      owner_id: 'owner_1',
+      code: 'ABC123',
+      title: 'Live',
+      status: 'live',
+      anonymity: 'full',
+      vote_policy: 'once',
+      session_mode: 'fun',
+      created_at: Date.now(),
+      started_at: Date.now(),
+      closed_at: null,
+      archived_at: null,
+      team_id: null,
+    })
+
+    const res = await app.fetch(
+      new Request('http://local/api/sessions/sess_live/ws', {
+        headers: { upgrade: 'websocket', 'x-qesto-client': 'web', cookie, origin: 'http://local', 'cf-connecting-ip': '127.0.0.1' },
+      }),
+      env,
+    )
+
+    expect(res.status).toBe(200)
+    expect(capture.headers?.get('x-qesto-role')).toBe('voter')
   })
 })

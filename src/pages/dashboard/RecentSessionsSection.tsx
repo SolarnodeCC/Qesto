@@ -159,6 +159,8 @@ interface RecentSessionsSectionProps {
   sessions: SessionSummary[]
   insightThemes: AggregatedTheme[]
   insightsLoading: boolean
+  /** Team-plan AI insights capability — hide "Latest AI recap" when false (#1070). */
+  showAiRecap?: boolean
   setActiveSection: (s: DashboardSection) => void
 }
 
@@ -167,6 +169,7 @@ export function RecentSessionsSection({
   sessions,
   insightThemes,
   insightsLoading,
+  showAiRecap = false,
   setActiveSection,
 }: RecentSessionsSectionProps) {
   const t = useT('dashboard')
@@ -180,8 +183,14 @@ export function RecentSessionsSection({
 
   return (
     <section aria-labelledby="recent-heading">
-      {/* 2-column layout: recent sessions (1.5fr) | AI recap (1fr) */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-8 items-start">
+      {/* 2-column when AI recap is unlocked; otherwise recent sessions only (#1070). */}
+      <div
+        className={
+          showAiRecap
+            ? 'grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-8 items-start'
+            : 'grid grid-cols-1 gap-8 items-start'
+        }
+      >
         {/* ── Left: recent sessions list ── */}
         <div>
           <div className="flex items-center justify-between mb-4">
@@ -249,14 +258,13 @@ export function RecentSessionsSection({
                       {/* Status badge */}
                       <StatusBadge status={s.status} label={sessionStatusLabel(s.status, t)} />
 
-                      {/* Recap shortcut (only for closed/archived) */}
+                      {/* Results shortcut (closed/archived) — never label as Recap (#1070). */}
                       {(s.status === 'closed' || s.status === 'archived') && (
                         <Link
                           to={`/sessions/${s.id}/results`}
-                          className="flex items-center gap-1 text-[13px] font-medium text-violet-700 dark:text-violet-400 hover:text-violet-800 dark:hover:text-violet-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded shrink-0"
+                          className="flex items-center gap-1 text-[13px] font-medium text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded shrink-0"
                         >
-                          <Sparkles size={14} aria-hidden="true" />
-                          Recap
+                          Results
                         </Link>
                       )}
                     </li>
@@ -267,12 +275,13 @@ export function RecentSessionsSection({
           </div>
         </div>
 
-        {/* ── Right: AI recap panel ── */}
-        <AIRecapPanel
-          themes={insightThemes}
-          loading={insightsLoading}
-          onViewInsights={scrollToInsights}
-        />
+        {showAiRecap && (
+          <AIRecapPanel
+            themes={insightThemes}
+            loading={insightsLoading}
+            onViewInsights={scrollToInsights}
+          />
+        )}
       </div>
     </section>
   )

@@ -193,12 +193,18 @@ function toItem(raw: Record<string, unknown>): TownhallBoardItem | null {
   }
 }
 
-type Options = { fingerprint?: string | undefined; presenterToken?: string | undefined; enabled?: boolean }
+type Options = {
+  fingerprint?: string | undefined
+  presenterToken?: string | undefined
+  asPresenter?: boolean
+  enabled?: boolean
+}
 
 export function useTownhallSession(sessionId: string | undefined, opts: Options = {}) {
   const [state, dispatch] = useReducer(townhallReducer, TOWNHALL_INITIAL)
   const wsRef = useRef<WebSocket | null>(null)
-  const { fingerprint, presenterToken, enabled = true } = opts
+  const { fingerprint, presenterToken, asPresenter = false, enabled = true } = opts
+  const wantPresenter = asPresenter || !!presenterToken
 
   const requestState = useCallback(() => {
     sendWsJson(wsRef.current, { v: LIVE_PROTOCOL_VERSION, type: 'request_state', data: {}, timestamp: Date.now() })
@@ -259,7 +265,7 @@ export function useTownhallSession(sessionId: string | undefined, opts: Options 
   useEffect(() => {
     if (!sessionId || !enabled) return
     const handle = createReconnectingWs({
-      url: buildLiveSessionWsUrl(sessionId, fingerprint),
+      url: buildLiveSessionWsUrl(sessionId, fingerprint, { asPresenter: wantPresenter }),
       subprotocols: buildLiveSessionSubprotocols(presenterToken),
       onSocket: (ws) => {
         wsRef.current = ws
@@ -288,7 +294,7 @@ export function useTownhallSession(sessionId: string | undefined, opts: Options 
     return () => {
       handle.close()
     }
-  }, [sessionId, enabled, fingerprint, presenterToken, handleMessage])
+  }, [sessionId, enabled, fingerprint, presenterToken, wantPresenter, handleMessage])
 
   // On a detected rev gap, pull a fresh authoritative snapshot.
   useEffect(() => {

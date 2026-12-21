@@ -53,6 +53,14 @@ window.addEventListener('vite:preloadError', (event) => {
 })
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  // After a new worker claims this tab, reload once so the fresh HTML shell
+  // (and CSP) replace any previously-controlled stale document (#1067).
+  let refreshing = false
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return
+    refreshing = true
+    window.location.reload()
+  })
   navigator.serviceWorker.register('/sw.js').catch(() => {})
 }
 

@@ -1,4 +1,4 @@
-import { CheckCircle2, Sparkles } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { useT } from '../../i18n'
 
 type OrderedOption = { id: string; label: string; count: number }
@@ -45,13 +45,6 @@ export function SessionEndedCard({ ordered, maxCount, resultsTotal }: SessionEnd
           <p className="text-xs text-pulse-500 dark:text-[var(--text-muted)] text-right">{t('total_votes', { count: resultsTotal })}</p>
         </div>
       )}
-      <div className="mt-4 rounded-[14px] bg-violet-50 dark:bg-violet-900/20 border border-violet-200 dark:border-violet-800 p-4 flex gap-3 items-start text-left">
-        <Sparkles size={20} className="text-violet-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
-        <div>
-          <p className="text-[12px] font-bold tracking-[0.06em] uppercase text-violet-700 dark:text-violet-400 mb-1">{t('ai_recap_pending')}</p>
-          <p className="text-[13px] text-pulse-600 dark:text-[var(--text-secondary)] leading-[1.45]">{t('ai_recap_body')}</p>
-        </div>
-      </div>
     </div>
   )
 }

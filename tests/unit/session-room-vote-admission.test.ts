@@ -135,8 +135,19 @@ describe('handleVote — buffered vote supersede glue', () => {
     ])
     expect(self.state._voters).toEqual({ 'voter-1': ['b'] })
     expect(self.state._counts).toEqual({ a: 0, b: 1 })
-    expect(calls).toEqual({ flush: 0, scheduleFlush: 1, broadcast: 1 })
-    expect(ws.messages()).toEqual([])
+    // #1072: results broadcast immediately (not via scheduleResultsBroadcast).
+    expect(calls).toEqual({ flush: 0, scheduleFlush: 1, broadcast: 0 })
+    expect(self.state.resultsDirty).toBe(false)
+    const frames = ws.messages().map((m) => (typeof m === 'string' ? JSON.parse(m) : m)) as Array<{
+      type: string
+      data: { counts: Counts; total: number }
+    }>
+    expect(frames).toEqual([
+      expect.objectContaining({
+        type: 'results',
+        data: { counts: { a: 0, b: 1 }, total: 1 },
+      }),
+    ])
   })
 
   it('does not mark accumulated multi_select options as superseding each other', async () => {
@@ -160,7 +171,16 @@ describe('handleVote — buffered vote supersede glue', () => {
     expect(self.state.voteBuffer[0]).not.toHaveProperty('supersedesOptionId')
     expect(self.state._voters).toEqual({ 'voter-1': ['a', 'b'] })
     expect(self.state._counts).toEqual({ a: 1, b: 1 })
-    expect(calls).toEqual({ flush: 0, scheduleFlush: 1, broadcast: 1 })
-    expect(ws.messages()).toEqual([])
+    expect(calls).toEqual({ flush: 0, scheduleFlush: 1, broadcast: 0 })
+    const frames = ws.messages().map((m) => (typeof m === 'string' ? JSON.parse(m) : m)) as Array<{
+      type: string
+      data: { counts: Counts; total: number }
+    }>
+    expect(frames).toEqual([
+      expect.objectContaining({
+        type: 'results',
+        data: { counts: { a: 1, b: 1 }, total: 2 },
+      }),
+    ])
   })
 })

@@ -11,6 +11,8 @@ export type AuthUser = {
    * truth for gating the /admin route — must match the backend adminMiddleware. */
   isAdmin?: boolean
   townhallEnabled?: boolean
+  /** False when STRIPE_PAYMENTS_ENABLED is off — hide billing UI (#1069). */
+  billingEnabled?: boolean
   /** Present only while an admin is impersonating this account (Module 3). */
   impersonating?: { email: string; impersonator_id: string }
   /**

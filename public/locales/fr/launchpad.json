@@ -22,7 +22,7 @@
   "session_title_placeholder": "Saisissez un titre pour cette séance",
   "title_save_error": "Impossible d'enregistrer le titre",
   "title_saving": "Enregistrement…",
-  "preflight_title": "Titre de la séance",
+  "preflight_title": "Titre de séance défini",
   "preflight_question": "Au moins une question",
   "preflight_questions_valid": "Les questions sont prêtes au lancement",
   "preflight_checking": "Vérification de la préparation…",

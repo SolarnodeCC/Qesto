@@ -175,13 +175,14 @@ function toCluster(raw: Record<string, unknown>): IdeateCluster | null {
   }
 }
 
-type Options = { fingerprint?: string; presenterToken?: string; enabled?: boolean }
+type Options = { fingerprint?: string; presenterToken?: string; asPresenter?: boolean; enabled?: boolean }
 
 export function useIdeateSession(sessionId: string | undefined, opts: Options = {}) {
   const [state, dispatch] = useReducer(ideateReducer, IDEATE_INITIAL)
   const wsRef = useRef<WebSocket | null>(null)
   const pendingUpvoteRef = useRef<string | null>(null)
-  const { fingerprint, presenterToken, enabled = true } = opts
+  const { fingerprint, presenterToken, asPresenter = false, enabled = true } = opts
+  const wantPresenter = asPresenter || !!presenterToken
 
   const handleMessage = useCallback(
     (ev: MessageEvent) => {
@@ -279,7 +280,7 @@ export function useIdeateSession(sessionId: string | undefined, opts: Options = 
   useEffect(() => {
     if (!sessionId || !enabled) return
     const handle = createReconnectingWs({
-      url: buildLiveSessionWsUrl(sessionId, fingerprint),
+      url: buildLiveSessionWsUrl(sessionId, fingerprint, { asPresenter: wantPresenter }),
       subprotocols: buildLiveSessionSubprotocols(presenterToken),
       onSocket: (ws) => {
         wsRef.current = ws
@@ -308,7 +309,7 @@ export function useIdeateSession(sessionId: string | undefined, opts: Options = 
     return () => {
       handle.close()
     }
-  }, [sessionId, enabled, fingerprint, presenterToken, handleMessage])
+  }, [sessionId, enabled, fingerprint, presenterToken, wantPresenter, handleMessage])
 
   const submit = useCallback((body: string) => {
     return sendWsJson(wsRef.current, {

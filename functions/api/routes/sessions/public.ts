@@ -85,7 +85,10 @@ export function mountPublicSessionRoutes(pub: Hono<{ Bindings: Env; Variables: S
       return errorResponse(c, wsGate.error.status, wsGate.error.code, wsGate.error.message)
     }
 
-    // Presenter detection: JWT in subprotocol OR qesto_session cookie.
+    // Presenter detection: JWT in subprotocol, OR qesto_session cookie when the
+    // client explicitly requests presenter intent (`?as=presenter`). Ambient
+    // cookies alone must NOT promote a host who opens /j/:code — that zeroed
+    // the connected-voter count after #1060 (#1072).
     let role: 'presenter' | 'voter' = 'voter'
     const subprotoHeader = c.req.header('sec-websocket-protocol') ?? ''
     const bearerToken = subprotoHeader
@@ -93,6 +96,8 @@ export function mountPublicSessionRoutes(pub: Hono<{ Bindings: Env; Variables: S
       .map((s) => s.trim())
       .find((s) => s.startsWith('qesto.bearer.'))
       ?.replace('qesto.bearer.', '')
+    const wantsPresenter =
+      c.req.query('as') === 'presenter' || !!bearerToken
     const cookieHeader = c.req.header('cookie') ?? ''
     const cookieToken = cookieHeader
       .split(';')
@@ -103,11 +108,14 @@ export function mountPublicSessionRoutes(pub: Hono<{ Bindings: Env; Variables: S
     // the CSRF middleware, so ANY page the host visited could open this socket
     // with the host's cookie and gain presenter control (cross-site WebSocket
     // hijacking). Browsers always send Origin on a WS handshake: honour the
-    // cookie only from a trusted origin. Untrusted origins degrade to a plain
-    // voter. The bearer-subprotocol path is unaffected (not ambient authority).
+    // cookie only from a trusted origin AND only when presenter intent is
+    // explicit. Untrusted origins degrade to a plain voter. The bearer-
+    // subprotocol path is unaffected (not ambient authority).
     const cookieAllowed =
-      !!cookieToken && isTrustedBrowserOrigin(c.env, c.req.url, c.req.header('origin'))
-    if (cookieToken && !cookieAllowed && !bearerToken) {
+      wantsPresenter &&
+      !!cookieToken &&
+      isTrustedBrowserOrigin(c.env, c.req.url, c.req.header('origin'))
+    if (cookieToken && wantsPresenter && !cookieAllowed && !bearerToken) {
       logEvent({ event: 'ws.presenter_cookie_rejected_origin', sessionId: id, origin: (c.req.header('origin') ?? '').slice(0, 120) }, 'warn')
     }
     const token = bearerToken ?? (cookieAllowed ? cookieToken : undefined)

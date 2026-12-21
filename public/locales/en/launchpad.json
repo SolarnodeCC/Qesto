@@ -22,7 +22,7 @@
   "session_title_placeholder": "Enter a title for this session",
   "title_save_error": "Could not save title",
   "title_saving": "Saving…",
-  "preflight_title": "Session title",
+  "preflight_title": "Session title set",
   "preflight_question": "At least one question",
   "preflight_questions_valid": "Questions are launch-ready",
   "preflight_checking": "Checking launch readiness…",

@@ -9,6 +9,7 @@ import { endImpersonation } from '../../lib/impersonation'
 import { logBestEffort } from '../../lib/log'
 import { planMiddleware } from '../../middleware/plan'
 import { townhallEnabled } from '../../realtime'
+import { stripePaymentsEnabled } from '../../lib/integrations-policy'
 import { isPlatformAdmin } from '../../lib/platform-admin'
 import { freeAccessStatus } from '../../lib/free-access'
 import { recordAuthAuditEvent } from '../../lib/audit'
@@ -48,6 +49,9 @@ export function registerAuthSessionRoutes(app: AuthApp): void {
         isAdmin,
         email_verified: emailVerified,
         townhallEnabled: townhallEnabled(c.env),
+        // #1069: SPA hides Manage billing / Invoices and skips the invoices
+        // probe when Stripe payments are intentionally off for this deploy.
+        billingEnabled: stripePaymentsEnabled(c.env),
         ...(impersonatorId ? { impersonating: { email: user.email, impersonator_id: impersonatorId } } : {}),
       },
       trace_id: c.get('trace_id'),

@@ -36,8 +36,11 @@ export default function Dashboard() {
   })
   const { state, refresh } = useSessions()
   const userId = auth.status === 'authenticated' ? auth.user.id : undefined
-  const { data: quotaData } = useQuotaUsage(userId)
+  const { data: quotaData, loading: quotaLoading } = useQuotaUsage(userId)
   const canExportCsv = quotaData?.quotas.features_unlocked.resultsExport === true
+  // Gate insights fetches on the plan capability so free Pulse never hammers
+  // GET /insights with guaranteed 403s (#1071). Wait until quota is known.
+  const canInsightsAI = !quotaLoading && quotaData?.quotas.features_unlocked.insightsAI === true
   const closedSessions = useMemo(
     () => state.status === 'ready'
       ? state.sessions.filter((s) => s.status === 'closed' || s.status === 'archived')
@@ -46,7 +49,7 @@ export default function Dashboard() {
   )
   const { themes: insightThemes, loading: insightsLoading, planGated, analyzeSession } = useInsights(
     closedSessions,
-    activeSection === 'insights' || activeSection === 'home',
+    canInsightsAI && (activeSection === 'insights' || activeSection === 'home'),
   )
   const [wizardOpen, setWizardOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -392,6 +395,7 @@ export default function Dashboard() {
           sessions={recentSessions}
           insightThemes={insightThemes}
           insightsLoading={insightsLoading}
+          showAiRecap={canInsightsAI}
           setActiveSection={setActiveSection}
         />
         <AllSessionsSection

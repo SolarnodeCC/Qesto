@@ -108,7 +108,14 @@ describe('auth round-trip (request → callback → /api/auth/me)', () => {
     expect(meRes.status).toBe(200)
     const meBody = (await meRes.json()) as {
       ok: boolean
-      data: { id: string; email: string; plan: string; isAdmin: boolean; townhallEnabled: boolean }
+      data: {
+        id: string
+        email: string
+        plan: string
+        isAdmin: boolean
+        townhallEnabled: boolean
+        billingEnabled: boolean
+      }
     }
     expect(meBody.ok).toBe(true)
     expect(meBody.data.email).toBe('host@example.com')
@@ -118,6 +125,8 @@ describe('auth round-trip (request → callback → /api/auth/me)', () => {
     expect(meBody.data.isAdmin).toBe(false)
     // /me surfaces the town hall feature flag so the dashboard can gate its entry point.
     expect(meBody.data.townhallEnabled).toBe(env.REALTIME_TOWNHALL_ENABLED === 'true')
+    // #1069: SPA hides Manage billing when Stripe payments are off for this deploy.
+    expect(meBody.data.billingEnabled).toBe(false)
 
     // 4. Replaying the same token is rejected (token was consumed).
     const replay = await app.fetch(

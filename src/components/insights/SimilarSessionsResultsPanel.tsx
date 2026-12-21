@@ -21,12 +21,23 @@ type PanelState =
 type InsightsGetData = { similar_sessions?: SimilarSession[] }
 type AnalyzeData = { similar_sessions?: SimilarSession[] }
 
-export default function SimilarSessionsResultsPanel({ sessionId }: { sessionId: string }) {
+export default function SimilarSessionsResultsPanel({
+  sessionId,
+  enabled = true,
+}: {
+  sessionId: string
+  /** When false, skip the insights GET entirely (#1071). */
+  enabled?: boolean
+}) {
   const t = useT('results')
-  const [state, setState] = useState<PanelState>({ status: 'loading' })
+  const [state, setState] = useState<PanelState>({ status: enabled ? 'loading' : 'hidden' })
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
+    if (!enabled) {
+      setState({ status: 'hidden' })
+      return
+    }
     const res = await api<InsightsGetData>(`/api/sessions/${encodeURIComponent(sessionId)}/insights`)
     if (!res.ok) {
       if (res.status === 403 && res.error.code !== 'consent_required' && res.error.code !== 'zk_not_supported') {
@@ -37,7 +48,7 @@ export default function SimilarSessionsResultsPanel({ sessionId }: { sessionId: 
       return
     }
     setState({ status: 'ready', similar: res.data.similar_sessions ?? [] })
-  }, [sessionId])
+  }, [sessionId, enabled])
 
   useEffect(() => {
     void load()

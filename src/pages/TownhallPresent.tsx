@@ -41,6 +41,7 @@ export default function TownhallPresent() {
   const { state, moderate } = useTownhallSession(id, {
     enabled: !!id && live,
     ...(presenterToken ? { presenterToken } : {}),
+    asPresenter: true,
   })
 
   const refreshConfig = useCallback(async () => {

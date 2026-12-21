@@ -55,6 +55,8 @@ export default function Present() {
     id,
     {
       ...(presenterToken ? { presenterToken } : {}),
+      // Cookie-only hosts still need presenter role; Join must never send this (#1072).
+      asPresenter: true,
       enabled: !!id,
       onCaptionSegment: (seg) => captionsDispatch({ kind: 'segment', segment: seg }),
       onReactionDelta,
@@ -503,7 +505,10 @@ function PresentInner({
             <div className="mt-6 text-[26px] flex gap-9" style={{ color: 'var(--canvas-text-muted)' }}>
               <span className="flex items-center gap-2">
                 <Users size={20} style={{ color: 'var(--canvas-accent)' }} aria-hidden="true" />
-                {state.results.total} {t('participant', { count: state.results.total })}
+                {state.participants} {t('participant', { count: state.participants })}
+              </span>
+              <span className="flex items-center gap-2">
+                {state.results.total} {t('vote', { count: state.results.total })}
               </span>
               {anonymityLabel && (
                 <span className="flex items-center gap-2">
@@ -628,7 +633,7 @@ function PresentInner({
               }}
             >
               <Sparkles size={16} aria-hidden="true" />
-              Results available when you close · Workers AI on Cloudflare
+              Results available when you close
             </div>
             {anonymityLabel && (
               <div className="flex items-center gap-2 font-medium" style={{ color: 'var(--canvas-text-muted)' }}>

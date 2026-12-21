@@ -1,13 +1,21 @@
 import { API_BASE_URL } from '../config/api'
 
-/** Build `/api/sessions/:id/ws` URL with optional voter fingerprint query param. */
-export function buildLiveSessionWsUrl(sessionId: string, fingerprint?: string): string {
+/** Build `/api/sessions/:id/ws` URL with optional voter fingerprint / presenter intent. */
+export function buildLiveSessionWsUrl(
+  sessionId: string,
+  fingerprint?: string,
+  opts?: { asPresenter?: boolean },
+): string {
   const wsBase = API_BASE_URL
     ? API_BASE_URL.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://')
     : `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`
-  return `${wsBase}/api/sessions/${encodeURIComponent(sessionId)}/ws${
-    fingerprint ? `?fp=${encodeURIComponent(fingerprint)}` : ''
-  }`
+  const params = new URLSearchParams()
+  if (fingerprint) params.set('fp', fingerprint)
+  // Explicit presenter intent — ambient session cookies must NOT promote a
+  // host who opens /j/:code into role:presenter (#1072).
+  if (opts?.asPresenter) params.set('as', 'presenter')
+  const qs = params.toString()
+  return `${wsBase}/api/sessions/${encodeURIComponent(sessionId)}/ws${qs ? `?${qs}` : ''}`
 }
 
 /**
