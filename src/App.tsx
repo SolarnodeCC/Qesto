@@ -102,6 +102,12 @@ function LazyRoutePending() {
   )
 }
 
+/** Bare /teams → dashboard Teams section; keep ?lang=… etc. (#1067). */
+function TeamsRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={{ pathname: '/dashboard', search, hash: 'section-teams' }} replace />
+}
+
 function RouteAnnouncer() {
   const location = useLocation()
   const h1Ref = useRef<HTMLElement | null>(null)
@@ -231,8 +237,9 @@ export default function App() {
         <Route path="/d/:code" element={<LazySuspense pending={<LazyRoutePending />}><DeliberateJoin /></LazySuspense>} />
         {/* STAGE (ADR-0048) — multi-track event agenda */}
         <Route path="/e/:code" element={<LazySuspense pending={<LazyRoutePending />}><EventAgendaJoin /></LazySuspense>} />
-        {/* Bare /teams is not a page — redirect to the dashboard Teams section. */}
-        <Route path="/teams" element={<Navigate to="/dashboard#section-teams" replace />} />
+        {/* Bare /teams is not a page — redirect to the dashboard Teams section.
+            Preserve ?lang=… as defense-in-depth when a SW skips the edge 302 (#1067). */}
+        <Route path="/teams" element={<TeamsRedirect />} />
         <Route
           path="/teams/:teamId/workspaces/:wsId/event"
           element={<LazySuspense pending={<LazyRoutePending />}><EventAgendaOrganizer /></LazySuspense>}

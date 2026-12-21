@@ -30,6 +30,7 @@ export default function RetroPresent() {
   const { state, submit } = useRetroSession(id, {
     enabled: !!id && live,
     ...(presenterToken ? { presenterToken } : {}),
+    asPresenter: true,
   })
 
   const refreshConfig = useCallback(async () => {

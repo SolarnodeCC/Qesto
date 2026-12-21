@@ -42,6 +42,7 @@ export default function IdeateBoardPage() {
   const { state, upvote, revealRanking, dismiss, merge } = useIdeateSession(id, {
     enabled: !!id && live,
     ...(presenterToken ? { presenterToken } : {}),
+    asPresenter: true,
   })
 
   const refreshConfig = useCallback(async () => {

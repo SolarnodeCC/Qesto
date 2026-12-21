@@ -83,10 +83,13 @@ export default function SessionTitleField({
     )
   }
 
+  // Editable mode: the input IS the page heading (text-3xl). Keep the field
+  // label for a11y only — a visible "Session title" label was mistaken for the
+  // session name in live QA (#1068 / #1059).
   return (
     <div className={`space-y-1 ${className}`}>
       {label && (
-        <label htmlFor={`session-title-${sessionId}`} className="text-caption text-pulse-500">
+        <label htmlFor={`session-title-${sessionId}`} className="sr-only">
           {label}
         </label>
       )}

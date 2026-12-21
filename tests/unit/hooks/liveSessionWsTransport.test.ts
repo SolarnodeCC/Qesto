@@ -5,6 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import {
   createReconnectingWs,
   buildLiveSessionSubprotocols,
+  buildLiveSessionWsUrl,
   wsReconnectDelayMs,
   WS_MAX_RECONNECT_ATTEMPTS,
   WS_STABLE_RESET_MS,
@@ -61,6 +62,25 @@ describe('liveSessionWsTransport', () => {
   it('builds subprotocols with and without a presenter token', () => {
     expect(buildLiveSessionSubprotocols()).toEqual(['qesto-v1'])
     expect(buildLiveSessionSubprotocols('tok')).toEqual(['qesto.bearer.tok', 'qesto-v1'])
+  })
+
+  it('adds as=presenter only when presenter intent is requested (#1072)', () => {
+    vi.stubGlobal('window', {
+      location: { protocol: 'https:', host: 'qesto.cc' },
+    })
+    try {
+      expect(buildLiveSessionWsUrl('sess1')).toBe('wss://qesto.cc/api/sessions/sess1/ws')
+      expect(buildLiveSessionWsUrl('sess1', 'fp1')).toBe('wss://qesto.cc/api/sessions/sess1/ws?fp=fp1')
+      expect(buildLiveSessionWsUrl('sess1', undefined, { asPresenter: true })).toBe(
+        'wss://qesto.cc/api/sessions/sess1/ws?as=presenter',
+      )
+      expect(buildLiveSessionWsUrl('sess1', 'fp1', { asPresenter: true })).toBe(
+        'wss://qesto.cc/api/sessions/sess1/ws?fp=fp1&as=presenter',
+      )
+    } finally {
+      vi.unstubAllGlobals()
+      vi.stubGlobal('WebSocket', FakeWebSocket as unknown as typeof WebSocket)
+    }
   })
 
   it('backoff is 1s, 2s, 4s, 8s, capped at 16s', () => {

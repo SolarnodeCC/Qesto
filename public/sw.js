@@ -1,6 +1,9 @@
-/* MOBILE-PWA-02 — app shell cache + offline join fallback */
-const CACHE = 'qesto-pwa-v6'
-const SHELL = ['/', '/index.html', '/icon-192.png', '/icon-512.png', '/favicon.svg', '/manifest.webmanifest']
+/* MOBILE-PWA-02 — hashed-asset cache + offline join fallback.
+ * HTML navigations are never intercepted so deploys, CSP headers, and
+ * server redirects (e.g. /teams → /dashboard#section-teams) always win (#1067).
+ */
+const CACHE = 'qesto-pwa-v7'
+const SHELL = ['/icon-192.png', '/icon-512.png', '/favicon.svg', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()))
@@ -23,6 +26,11 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/')) return
 
+  // Never intercept document navigations — the browser must follow HTTP
+  // redirects (bare /teams → 302) and receive fresh CSP from _headers.
+  if (event.request.mode === 'navigate' || event.request.destination === 'document') return
+  if (url.pathname === '/teams' || url.pathname === '/teams/') return
+
   // Hashed assets are content-addressed and immutable — serve from cache if present,
   // otherwise fetch and cache. No need to revalidate since the hash changes on redeploy.
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/chunks/')) {
@@ -44,22 +52,20 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // HTML/SPA routes and other assets use network-first so deployments are picked up
-  // immediately. Cache is only used as an offline fallback.
+  // Non-HTML same-origin assets (entry scripts, theme bootstrap, icons, …):
+  // network-first. Never put text/html into Cache Storage — that is how stale
+  // SPA shells and stale CSP survived across deploys.
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response.ok) {
+        const type = response.headers.get('content-type') ?? ''
+        if (response.ok && !type.includes('text/html')) {
           const copy = response.clone()
           caches.open(CACHE).then((c) => c.put(event.request, copy))
         }
         return response
       })
-      .catch(() =>
-        caches.match(event.request).then((cached) =>
-          cached ?? caches.match('/') ?? caches.match('/index.html'),
-        ),
-      ),
+      .catch(() => caches.match(event.request)),
   )
 })
 

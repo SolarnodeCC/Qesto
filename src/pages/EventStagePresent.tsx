@@ -350,6 +350,7 @@ function StageQaPanel({
   const { state, moderate } = useTownhallSession(sessionId, {
     enabled: true,
     ...(presenterToken ? { presenterToken } : {}),
+    asPresenter: true,
   })
 
   const counts = useMemo(() => {

@@ -170,7 +170,21 @@ export async function handleVote(
     self.scheduleFlush()
   }
 
-  await self.scheduleResultsBroadcast()
+  // Persist tallies immediately so a hibernation wake cannot lose in-memory
+  // counts before the 5s D1 flush (#1072). Broadcast results now — do not rely
+  // solely on a 100ms alarm that can be dropped when the DO hibernates.
+  await self.ctx.storage.put(K_COUNTS, counts)
+  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+  const resultsMsg = serverMessage({
+    type: 'results',
+    data: { counts, total },
+    timestamp: now(),
+  })
+  for (const peer of self.ctx.getWebSockets()) {
+    try { peer.send(resultsMsg) } catch { /* ignore */ }
+  }
+  // Clear any pending dirty flag so a later alarm does not re-send stale state.
+  self.state.resultsDirty = false
 
   // OBS-VOTE-01: count = connected WebSocket participants at vote time,
   // enabling latency-vs-session-scale correlation in Analytics Engine.

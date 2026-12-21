@@ -196,7 +196,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_ZONE_ID}/purge_cache" \
             -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_API_TOKEN }}" \
             -H "Content-Type: application/json" \
-            -d '{"files":["https://qesto.cc/","https://qesto.cc/index.html"]}'
+            -d '{"files":["https://qesto.cc/","https://qesto.cc/index.html","https://qesto.cc/dashboard","https://qesto.cc/settings","https://qesto.cc/join","https://qesto.cc/teams","https://qesto.cc/sw.js"]}'
 
       # Production /api runs on the Pages project, whose bindings/vars live in
       # the dashboard — not wrangler.toml. They silently drifted (missing

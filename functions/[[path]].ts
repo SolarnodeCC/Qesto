@@ -29,7 +29,7 @@ const validSpaRoutes = [
   '/j',
   '/display',
   '/th',
-  '/teams',
+  '/teams', // nested /teams/:id… only; bare /teams redirects below
   '/marketplace',
   '/partner',
   '/developers',

@@ -268,6 +268,12 @@ export function reducer(state: LiveState, action: Action): LiveState {
 type Options = {
   fingerprint?: string
   presenterToken?: string
+  /**
+   * Request presenter role via cookie when no bearer subprotocol is available.
+   * Join / display voters must leave this unset so a host cookie cannot inflate
+   * (or zero-out) the connected-voter count (#1072).
+   */
+  asPresenter?: boolean
   enabled?: boolean
   /** Called whenever a caption_segment ServerMessage arrives. */
   onCaptionSegment?: (seg: CaptionSegment) => void
@@ -292,7 +298,15 @@ export function useLiveSession(sessionId: string | undefined, opts: Options = {}
   const [state, dispatch] = useReducer(reducer, INITIAL)
   const wsRef = useRef<WebSocket | null>(null)
 
-  const { fingerprint, presenterToken, enabled = true, onCaptionSegment, onReactionDelta, onXrAvatarSync } = opts
+  const {
+    fingerprint,
+    presenterToken,
+    asPresenter = false,
+    enabled = true,
+    onCaptionSegment,
+    onReactionDelta,
+    onXrAvatarSync,
+  } = opts
   // Stable ref so the message handler closure never captures a stale callback.
   const onCaptionSegmentRef = useRef(onCaptionSegment)
   onCaptionSegmentRef.current = onCaptionSegment
@@ -300,6 +314,7 @@ export function useLiveSession(sessionId: string | undefined, opts: Options = {}
   onReactionDeltaRef.current = onReactionDelta
   const onXrAvatarSyncRef = useRef(onXrAvatarSync)
   onXrAvatarSyncRef.current = onXrAvatarSync
+  const wantPresenter = asPresenter || !!presenterToken
 
   const handleMessage = useCallback(
     (ev: MessageEvent) => {
@@ -442,7 +457,7 @@ export function useLiveSession(sessionId: string | undefined, opts: Options = {}
   useEffect(() => {
     if (!sessionId || !enabled) return
     const handle = createReconnectingWs({
-      url: buildLiveSessionWsUrl(sessionId, fingerprint),
+      url: buildLiveSessionWsUrl(sessionId, fingerprint, { asPresenter: wantPresenter }),
       subprotocols: buildLiveSessionSubprotocols(presenterToken),
       onSocket: (ws) => {
         wsRef.current = ws
@@ -479,7 +494,7 @@ export function useLiveSession(sessionId: string | undefined, opts: Options = {}
     return () => {
       handle.close()
     }
-  }, [sessionId, enabled, fingerprint, presenterToken, handleMessage])
+  }, [sessionId, enabled, fingerprint, presenterToken, wantPresenter, handleMessage])
 
   const sendVote = useCallback(
     (optionId: string) => {

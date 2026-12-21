@@ -29,6 +29,7 @@ export default function IdeatePresent() {
   const { state, submit, revealRanking, dismiss, merge } = useIdeateSession(id, {
     enabled: !!id && live,
     ...(presenterToken ? { presenterToken } : {}),
+    asPresenter: true,
   })
 
   function handleMergeInto(targetId: string) {

@@ -17,15 +17,19 @@ describe('SessionTitleField', () => {
     render(
       <SessionTitleField
         sessionId="s1"
-        title="Test sessie"
+        title="QA Ronde 2"
         editable
         label="Session title"
         placeholder="Enter a title for this session"
       />,
     )
     const input = screen.getByLabelText('Session title') as HTMLInputElement
-    expect(input.value).toBe('Test sessie')
+    expect(input.value).toBe('QA Ronde 2')
     expect(input.placeholder).toBe('Enter a title for this session')
+    // Visible "Session title" label must stay screen-reader-only (#1068).
+    const label = document.querySelector('label.sr-only')
+    expect(label?.textContent).toBe('Session title')
+    expect(label?.classList.contains('sr-only')).toBe(true)
   })
 
   it('keeps an empty value with placeholder when title is blank', () => {
@@ -41,5 +45,16 @@ describe('SessionTitleField', () => {
     const input = screen.getByLabelText('Session title') as HTMLInputElement
     expect(input.value).toBe('')
     expect(input.placeholder).toBe('Enter a title for this session')
+  })
+
+  it('renders the title as an h1 when not editable', () => {
+    render(
+      <SessionTitleField
+        sessionId="s3"
+        title="QA Ronde 2"
+        editable={false}
+      />,
+    )
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('QA Ronde 2')
   })
 })

@@ -62,9 +62,21 @@ describe('Sprint 5 auth/billing routes', () => {
     })
     vi.stubGlobal('fetch', fetchSpy)
 
-    const routes = [
+    // Invoices soft-disable: empty 200 so a stray SPA probe never 503s (#1069).
+    {
+      const res = await app.fetch(
+        new Request('http://local/api/billing/invoices', { headers: { cookie, 'x-qesto-client': 'web' } }),
+        env,
+      )
+      const json = await res.json() as { ok: boolean; data: { billingEnabled: boolean; invoices: unknown[] } }
+      expect(res.status).toBe(200)
+      expect(json.ok).toBe(true)
+      expect(json.data.billingEnabled).toBe(false)
+      expect(json.data.invoices).toEqual([])
+    }
+
+    const mutationRoutes = [
       { method: 'POST', path: '/api/billing/portal' },
-      { method: 'GET', path: '/api/billing/invoices' },
       {
         method: 'POST',
         path: '/api/billing/subscription',
@@ -77,7 +89,7 @@ describe('Sprint 5 auth/billing routes', () => {
       },
     ] as const
 
-    for (const route of routes) {
+    for (const route of mutationRoutes) {
       const headers: Record<string, string> = { cookie, 'x-qesto-client': 'web' }
       const init: RequestInit = { method: route.method, headers }
       if ('body' in route) {
@@ -95,7 +107,7 @@ describe('Sprint 5 auth/billing routes', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it('rejects billing invoices when Stripe is not configured', async () => {
+  it('returns empty invoices when Stripe payments are disabled (#1069)', async () => {
     const db = new D1Mock()
     const app = createApp()
     const env = makeEnv(db)
@@ -109,7 +121,10 @@ describe('Sprint 5 auth/billing routes', () => {
     })
     const cookie = await cookieFor('u1', 'u1@example.com')
     const res = await app.fetch(new Request('http://local/api/billing/invoices', { headers: { 'x-qesto-client': 'web', cookie } }), env)
-    expect(res.status).toBe(503)
+    expect(res.status).toBe(200)
+    const json = await res.json() as { data: { billingEnabled: boolean; invoices: unknown[] } }
+    expect(json.data.billingEnabled).toBe(false)
+    expect(json.data.invoices).toEqual([])
   })
 
   it('rejects subscription change without a known Stripe subscription', async () => {
