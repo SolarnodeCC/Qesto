@@ -1,4 +1,9 @@
-/** @vitest-environment jsdom */
+/**
+ * Requirement: issue #1059 — Launchpad title field must show the real session
+ * title (not the label masquerading as a value) and use a distinct placeholder.
+ *
+ * @vitest-environment jsdom
+ */
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import SessionTitleField from '../../src/components/SessionTitleField'

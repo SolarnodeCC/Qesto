@@ -1,9 +1,8 @@
 /**
- * Regression for #1056: Dashboard used to call useMemo after an auth early-return.
- * When /api/auth/me flipped loading → authenticated, React threw
- * "Rendered more hooks than during the previous render".
- *
- * This file asserts both useMemos appear before the auth early-returns in source.
+ * Requirement: issue #1056 — /dashboard Rules of Hooks crash.
+ * Dashboard used to call useMemo after an auth early-return. When /api/auth/me
+ * flipped loading → authenticated, React threw "Rendered more hooks than during
+ * the previous render". Assert both useMemos appear before auth early-returns.
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'

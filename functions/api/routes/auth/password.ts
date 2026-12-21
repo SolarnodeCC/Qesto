@@ -110,10 +110,7 @@ export function registerPasswordAuthRoutes(app: AuthApp): void {
         // Unique-email race: another request inserted between our SELECT and INSERT.
         const msg = insertErr instanceof Error ? insertErr.message : String(insertErr)
         if (/UNIQUE|constraint|already exists/i.test(msg)) {
-          return c.json(
-            { ok: false, error: { code: 'email_taken', message: 'Email already registered' }, trace_id: c.get('trace_id') },
-            409,
-          )
+          return errorResponse(c, 409, 'email_taken', 'Email already registered')
         }
         throw insertErr
       }

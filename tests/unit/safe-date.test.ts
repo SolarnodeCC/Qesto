@@ -1,3 +1,7 @@
+/**
+ * Requirement: issue #1056 — /dashboard must not throw on null/invalid
+ * session `created_at` (RangeError from `toISOString()`).
+ */
 import { describe, expect, it } from 'vitest'
 import {
   formatSessionDate,
