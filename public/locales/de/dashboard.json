@@ -70,6 +70,7 @@
   "noSessionsYet": "Noch keine Sitzungen",
   "postSessionReview": "Nachbesprechung",
   "exportExcel": "Als Excel/CSV exportieren",
+  "exportCsvPlanRequired": "CSV-Export erfordert Signal oder Chorus. Öffnen Sie Einstellungen → Abrechnung zum Upgrade.",
   "duplicate": "Duplizieren",
   "duplicating": "Wird dupliziert…",
   "duplicateTitleModal": {

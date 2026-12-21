@@ -6,6 +6,7 @@ import type { SessionSummary } from '../../types/session'
 import { sessionGradient } from '../../utils/sessionGradient'
 import { StatusBadge } from '../../ui/StatusBadge'
 import { sessionStatusLabel } from '../../lib/session-status-label'
+import { formatSessionDate, sessionDateTimeAttr } from '../../lib/safe-date'
 
 export interface SessionCardProps {
   session: SessionSummary
@@ -42,11 +43,9 @@ export function SessionCard({
       ? `/sessions/${s.id}/results`
       : `/sessions/${s.id}/launchpad`
 
-  const formattedDate = new Date(s.created_at).toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
+  const formattedDate = formatSessionDate(s.created_at)
+  const dateTime = sessionDateTimeAttr(s.created_at)
+  const displayTitle = s.title?.trim() || 'Untitled session'
 
   useEffect(() => {
     if (!menuOpen) return
@@ -73,7 +72,7 @@ export function SessionCard({
         s.status === 'live' ? 'border-teal-400 dark:border-teal-600' : 'border-pulse-200 dark:border-[#1E2A45]',
         s.status === 'live' ? 'border-l-[3px] border-l-teal-500' : '',
       ].join(' ')}
-      aria-label={`${s.title} — ${s.status}`}
+      aria-label={`${displayTitle} — ${s.status}`}
     >
       {/* Gradient thumbnail */}
       <Link
@@ -94,7 +93,7 @@ export function SessionCard({
           onClick={() => setMenuOpen((v) => !v)}
           aria-expanded={menuOpen}
           aria-haspopup="menu"
-          aria-label={`Opties voor ${s.title}`}
+          aria-label={`Opties voor ${displayTitle}`}
           className="flex items-center justify-center w-7 h-7 rounded-md bg-white/80 dark:bg-[#151C2E]/80 backdrop-blur-sm text-pulse-600 dark:text-[#A8B3CC] hover:bg-white dark:hover:bg-[#1C2540] border border-pulse-200 dark:border-[#1E2A45] shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 transition-colors"
         >
           <MoreHorizontal size={14} aria-hidden="true" />
@@ -119,7 +118,7 @@ export function SessionCard({
                 type="button"
                 role="menuitem"
                 disabled={actionLoading[s.id] === 'export'}
-                onClick={() => { setMenuOpen(false); onExportCSV(s.id, s.title) }}
+                onClick={() => { setMenuOpen(false); onExportCSV(s.id, displayTitle) }}
                 className="w-full text-left px-3 py-2 text-sm text-pulse-700 dark:text-[#A8B3CC] hover:bg-teal-50 dark:hover:bg-teal-500/10 hover:text-teal-700 dark:hover:text-teal-400 focus:outline-none focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-teal-500 disabled:opacity-50"
               >
                 {t('exportExcel')}
@@ -130,7 +129,7 @@ export function SessionCard({
                 type="button"
                 role="menuitem"
                 disabled={!!actionLoading[s.id]}
-                onClick={() => { setMenuOpen(false); onDuplicate(s.id, s.title) }}
+                onClick={() => { setMenuOpen(false); onDuplicate(s.id, displayTitle) }}
                 className="w-full text-left px-3 py-2 text-sm text-pulse-700 dark:text-[#A8B3CC] hover:bg-teal-50 dark:hover:bg-teal-500/10 hover:text-teal-700 dark:hover:text-teal-400 focus:outline-none focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-teal-500 disabled:opacity-50"
               >
                 {actionLoading[s.id] === 'duplicate' ? t('duplicating') : t('duplicate')}
@@ -141,7 +140,7 @@ export function SessionCard({
                 type="button"
                 role="menuitem"
                 disabled={!!actionLoading[s.id]}
-                onClick={() => { setMenuOpen(false); onSaveAsTemplate(s.id, s.title) }}
+                onClick={() => { setMenuOpen(false); onSaveAsTemplate(s.id, displayTitle) }}
                 className="w-full text-left px-3 py-2 text-sm text-pulse-700 dark:text-[#A8B3CC] hover:bg-teal-50 dark:hover:bg-teal-500/10 hover:text-teal-700 dark:hover:text-teal-400 focus:outline-none focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-teal-500 disabled:opacity-50"
               >
                 {actionLoading[s.id] === 'template' ? t('saving') : t('template')}
@@ -193,15 +192,15 @@ export function SessionCard({
           className="block group/title focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 rounded"
         >
           <p className="text-sm font-semibold text-pulse-900 dark:text-[#F0F2F8] line-clamp-2 group-hover/title:text-teal-600 dark:group-hover/title:text-teal-400 leading-snug">
-            {s.title}
+            {displayTitle}
           </p>
         </Link>
         <div className="mt-2 flex items-center gap-2 text-xs text-pulse-500 dark:text-[#8A96B0]">
           <code className="font-mono font-semibold tracking-widest bg-pulse-100 dark:bg-pulse-800/60 text-pulse-600 dark:text-[#A8B3CC] rounded-full px-2 py-0.5">
-            {s.code}
+            {s.code ?? '—'}
           </code>
           <span aria-hidden="true">·</span>
-          <time dateTime={new Date(s.created_at).toISOString()}>{formattedDate}</time>
+          <time dateTime={dateTime}>{formattedDate}</time>
         </div>
         {actionFeedback[s.id] && (
           <p className={`mt-1.5 text-xs font-medium ${actionFeedback[s.id].isError ? 'text-red-600' : 'text-teal-600'}`}>

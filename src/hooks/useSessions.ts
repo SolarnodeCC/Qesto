@@ -21,8 +21,10 @@ export function useSessions() {
   const refresh = useCallback(async () => {
     setState({ status: 'loading' })
     const res = await api<{ sessions: SessionSummary[] }>('/api/sessions')
-    if (res.ok) setState({ status: 'ready', sessions: res.data.sessions })
-    else setState({ status: 'error', error: res.error })
+    if (res.ok) {
+      const sessions = Array.isArray(res.data?.sessions) ? res.data.sessions : []
+      setState({ status: 'ready', sessions })
+    } else setState({ status: 'error', error: res.error })
   }, [])
 
   useEffect(() => {

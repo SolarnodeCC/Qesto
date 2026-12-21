@@ -108,6 +108,12 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     return context.next()
   }
 
+  // Bare /teams is not a real page (team settings live under /teams/:id/…).
+  // Redirect to the dashboard Teams section instead of serving a 200 NotFound (#1062).
+  if (pathname === '/teams' || pathname === '/teams/') {
+    return Response.redirect(new URL('/dashboard#section-teams', url.origin).toString(), 302)
+  }
+
   // Handle valid SPA routes by letting Cloudflare Pages serve index.html, then
   // inject this route's <head> metadata + no-JS body fallback at the edge so
   // non-JS crawlers see per-route content instead of the homepage shell.

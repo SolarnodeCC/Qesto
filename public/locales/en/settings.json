@@ -32,6 +32,7 @@
   "billing.invoices": "Invoices",
   "billing.invoicesEmpty": "No invoices yet.",
   "billing.invoiceView": "View",
+  "billing.stripeDisabled": "Online billing is not enabled for this deployment.",
   "billing.portalError": "Could not open billing portal. Try again or contact support.",
   "teams.title": "Teams",
   "teams.description": "Workspace members, roles, and SAML are managed per team.",

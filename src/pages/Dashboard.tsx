@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { BarChart3, CheckCircle2, Radio } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useSessions } from '../hooks/useSessions'
@@ -27,11 +27,17 @@ import EmailVerificationBanner from '../components/EmailVerificationBanner'
 export default function Dashboard() {
   const auth = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const t = useT('dashboard')
-  const [activeSection, setActiveSection] = useState<DashboardSection>('home')
+  const [activeSection, setActiveSection] = useState<DashboardSection>(() => {
+    const hash = typeof window !== 'undefined' ? window.location.hash.replace(/^#section-/, '') : ''
+    if (hash === 'insights' || hash === 'teams' || hash === 'templates') return hash
+    return 'home'
+  })
   const { state, refresh } = useSessions()
   const userId = auth.status === 'authenticated' ? auth.user.id : undefined
-  void useQuotaUsage(userId)
+  const { data: quotaData } = useQuotaUsage(userId)
+  const canExportCsv = quotaData?.quotas.features_unlocked.resultsExport === true
   const closedSessions = useMemo(
     () => state.status === 'ready'
       ? state.sessions.filter((s) => s.status === 'closed' || s.status === 'archived')
@@ -94,6 +100,20 @@ export default function Dashboard() {
       body: { event: 'wizard.opened' },
     })
   }, [wizardOpen])
+
+  // Honor /dashboard#section-teams (and siblings) from nav redirects (#1062).
+  useEffect(() => {
+    const raw = location.hash.replace(/^#/, '')
+    const section = raw.startsWith('section-') ? raw.slice('section-'.length) : raw
+    if (section === 'insights' || section === 'teams' || section === 'templates' || section === 'home') {
+      setActiveSection(section === 'home' ? 'home' : section)
+      if (section !== 'home') {
+        requestAnimationFrame(() => {
+          document.getElementById(`section-${section}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        })
+      }
+    }
+  }, [location.hash])
 
   useEffect(() => {
     if (!newMenuOpen) return
@@ -200,7 +220,7 @@ export default function Dashboard() {
 
   const recentSessions: SessionSummary[] =
     state.status === 'ready'
-      ? [...state.sessions].sort((a, b) => b.created_at - a.created_at).slice(0, 4)
+      ? [...state.sessions].sort((a, b) => (b.created_at ?? 0) - (a.created_at ?? 0)).slice(0, 4)
       : []
 
   // ── Dashboard metric computations ────────────────────────────────────────
@@ -229,7 +249,7 @@ export default function Dashboard() {
             if (statusFilter === 'draft' && s.status !== 'draft') return false
             if (statusFilter === 'closed' && s.status !== 'closed' && s.status !== 'archived') return false
             if (!q) return true
-            return s.title.toLowerCase().includes(q) || s.code.toLowerCase().includes(q)
+            return (s.title ?? '').toLowerCase().includes(q) || (s.code ?? '').toLowerCase().includes(q)
           })
         })()
       : []
@@ -288,6 +308,10 @@ export default function Dashboard() {
   }
 
   function handleExportCSV(sessionId: string, title: string) {
+    if (!canExportCsv) {
+      setFeedback(sessionId, t('exportCsvPlanRequired'), true)
+      return
+    }
     const a = document.createElement('a')
     a.href = `/api/sessions/${encodeURIComponent(sessionId)}/export.csv`
     a.download = `${title}.csv`
@@ -405,7 +429,11 @@ export default function Dashboard() {
       <SessionWizard
         open={wizardOpen}
         onClose={() => { setWizardOpen(false); setActiveTemplate(null) }}
-        onSessionCreated={() => { setActiveTemplate(null); void refresh() }}
+        onSessionCreated={(newSessionId) => {
+          setActiveTemplate(null)
+          void refresh()
+          navigate(`/sessions/${newSessionId}/launchpad`, { flushSync: true })
+        }}
         initialTemplate={wizardInitialTemplate}
       />
 

@@ -2,7 +2,7 @@
  * Presenter "N participants connected" must count role:voter sockets only —
  * the host/presenter WebSocket must not inflate the badge (#1060).
  */
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { broadcastParticipants } from '../../functions/api/lib/session-room-presenter-init'
 import type { SessionRoomContext } from '../../functions/api/lib/session-room-context'
 import { MockWebSocket } from '../helpers/do-mock'

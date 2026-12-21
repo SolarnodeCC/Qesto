@@ -124,6 +124,7 @@
   "ctrl.displayLinkTitle": "Copy display URL to embed in PowerPoint",
   "ctrl.exportCsv": "Export CSV",
   "ctrl.exportCsvDisabledTitle": "Export CSV is available once the session is closed.",
+  "ctrl.exportCsvPlanTitle": "CSV export requires Signal or Chorus. Upgrade in Settings → Billing.",
   "ctrl.dashboard": "Dashboard",
   "connection.connecting": "Connecting…",
   "connection.reconnecting": "Reconnecting…",

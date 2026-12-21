@@ -58,6 +58,7 @@ export default function AccountSettings() {
   const [teamsLoading, setTeamsLoading] = useState(true)
   const [invoices, setInvoices] = useState<InvoiceRow[]>([])
   const [hasBillingProfile, setHasBillingProfile] = useState<boolean | null>(null)
+  const [billingDisabled, setBillingDisabled] = useState(false)
   const [invoicesLoading, setInvoicesLoading] = useState(false)
   const [portalLoading, setPortalLoading] = useState(false)
   const [revokeState, setRevokeState] = useState<'idle' | 'pending' | 'done' | 'error'>('idle')
@@ -81,14 +82,22 @@ export default function AccountSettings() {
         if (res.ok) {
           setInvoices(res.data.invoices)
           setHasBillingProfile(true)
+          setBillingDisabled(false)
+        } else if (res.error.code === 'stripe_disabled') {
+          // Stripe intentionally off for this deployment — hide invoices / portal (#1063).
+          setInvoices([])
+          setHasBillingProfile(false)
+          setBillingDisabled(true)
         } else {
           setInvoices([])
           setHasBillingProfile(res.error.code === 'no_subscription' ? false : null)
+          setBillingDisabled(false)
         }
       })
       .catch(() => {
         setInvoices([])
         setHasBillingProfile(null)
+        setBillingDisabled(false)
       })
       .finally(() => setInvoicesLoading(false))
   }, [auth.status])
@@ -108,12 +117,9 @@ export default function AccountSettings() {
   const isSuperuser = auth.user.isAdmin === true
 
   function handleSectionChange(section: DashboardSection) {
-    navigate('/dashboard')
-    if (section !== 'home') {
-      requestAnimationFrame(() => {
-        document.getElementById(`section-${section}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      })
-    }
+    // Always go to /dashboard#section-… — never /teams (no bare teams page; #1062).
+    const hash = section === 'home' ? '' : `#section-${section}`
+    navigate(`/dashboard${hash}`, { flushSync: true })
   }
 
   async function handleRevokeOtherSessions() {
@@ -275,14 +281,16 @@ export default function AccountSettings() {
                     {t('billing.upgrade')}
                   </Link>
                 )}
-                <button
-                  type="button"
-                  disabled={portalLoading}
-                  onClick={() => void handleManageBilling()}
-                  className="inline-flex items-center rounded-lg border border-pulse-200 dark:border-[#2A3858] px-4 py-2 text-sm font-medium text-pulse-700 dark:text-[#A8B3CC] hover:bg-pulse-50 dark:hover:bg-white/5 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                >
-                  {portalLoading ? t('billing.manageLoading') : t('billing.manage')}
-                </button>
+                {!billingDisabled && (
+                  <button
+                    type="button"
+                    disabled={portalLoading}
+                    onClick={() => void handleManageBilling()}
+                    className="inline-flex items-center rounded-lg border border-pulse-200 dark:border-[#2A3858] px-4 py-2 text-sm font-medium text-pulse-700 dark:text-[#A8B3CC] hover:bg-pulse-50 dark:hover:bg-white/5 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                  >
+                    {portalLoading ? t('billing.manageLoading') : t('billing.manage')}
+                  </button>
+                )}
               </div>
 
               {billingError && (
@@ -291,44 +299,52 @@ export default function AccountSettings() {
                 </p>
               )}
 
-              {hasBillingProfile === false && !invoicesLoading && (
+              {billingDisabled && !invoicesLoading && (
+                <p className="text-sm text-pulse-500 dark:text-[#8A96B0]">
+                  {t('billing.stripeDisabled')}
+                </p>
+              )}
+
+              {hasBillingProfile === false && !billingDisabled && !invoicesLoading && (
                 <p className="text-sm text-pulse-500 dark:text-[#8A96B0]">
                   {t('billing.noSubscription')}
                   <span className="block mt-1">{t('billing.noSubscriptionHint')}</span>
                 </p>
               )}
 
-              <div>
-                <h3 className="text-sm font-semibold text-pulse-800 dark:text-[#F0F2F8]">{t('billing.invoices')}</h3>
-                {invoicesLoading ? (
-                  <div className="mt-2 h-24 rounded bg-pulse-100 dark:bg-pulse-800/60 skeleton-shimmer" aria-hidden="true" />
-                ) : invoices.length > 0 ? (
-                  <ul className="mt-2 divide-y divide-pulse-100 dark:divide-[#1E2A45] rounded-lg border border-pulse-200 dark:border-[#1E2A45]">
-                    {invoices.map((inv) => (
-                      <li key={inv.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                        <span className="text-pulse-700 dark:text-[#A8B3CC]">
-                          {new Date(inv.created * 1000).toLocaleDateString()} ·{' '}
-                          {(inv.amount_due / 100).toFixed(2)} {inv.currency.toUpperCase()}
-                        </span>
-                        {inv.hosted_invoice_url ? (
-                          <a
-                            href={inv.hosted_invoice_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-teal-600 dark:text-teal-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded"
-                          >
-                            {t('billing.invoiceView')}
-                          </a>
-                        ) : (
-                          <span className="text-pulse-500 capitalize">{inv.status}</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-sm text-pulse-500 dark:text-[#8A96B0]">{t('billing.invoicesEmpty')}</p>
-                )}
-              </div>
+              {!billingDisabled && (
+                <div>
+                  <h3 className="text-sm font-semibold text-pulse-800 dark:text-[#F0F2F8]">{t('billing.invoices')}</h3>
+                  {invoicesLoading ? (
+                    <div className="mt-2 h-24 rounded bg-pulse-100 dark:bg-pulse-800/60 skeleton-shimmer" aria-hidden="true" />
+                  ) : invoices.length > 0 ? (
+                    <ul className="mt-2 divide-y divide-pulse-100 dark:divide-[#1E2A45] rounded-lg border border-pulse-200 dark:border-[#1E2A45]">
+                      {invoices.map((inv) => (
+                        <li key={inv.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                          <span className="text-pulse-700 dark:text-[#A8B3CC]">
+                            {new Date(inv.created * 1000).toLocaleDateString()} ·{' '}
+                            {(inv.amount_due / 100).toFixed(2)} {inv.currency.toUpperCase()}
+                          </span>
+                          {inv.hosted_invoice_url ? (
+                            <a
+                              href={inv.hosted_invoice_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-teal-600 dark:text-teal-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded"
+                            >
+                              {t('billing.invoiceView')}
+                            </a>
+                          ) : (
+                            <span className="text-pulse-500 capitalize">{inv.status}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-sm text-pulse-500 dark:text-[#8A96B0]">{t('billing.invoicesEmpty')}</p>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </SettingsSection>

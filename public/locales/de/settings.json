@@ -31,6 +31,7 @@
   "billing.noSubscriptionHint": "Upgraden Sie für mehr Sitzungen und Funktionen.",
   "billing.invoices": "Rechnungen",
   "billing.invoicesEmpty": "Noch keine Rechnungen.",
+  "billing.stripeDisabled": "Online-Abrechnung ist für diese Umgebung nicht aktiviert.",
   "billing.invoiceView": "Ansehen",
   "billing.portalError": "Abrechnungsportal konnte nicht geöffnet werden. Bitte erneut versuchen.",
   "teams.title": "Teams",

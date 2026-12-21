@@ -46,6 +46,8 @@
   "total_responses_label": "Total responses: {count}",
   "showing_top": "(showing top {shown} of {total} unique)",
   "export_csv": "Export CSV",
+  "export_csv_plan_required": "CSV export requires Signal or Chorus.",
+  "export_csv_upgrade": "View plans →",
   "refresh": "Refresh",
   "dashboard_nav": "Dashboard",
   "status_live": "Live",

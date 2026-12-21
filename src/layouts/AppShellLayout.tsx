@@ -84,8 +84,16 @@ export default function AppShellLayout({
   }
 
   function handleNavClick(section: DashboardSection) {
-    onSectionChange(section)
     setSidebarOpen(false)
+    // From /settings (or any non-dashboard shell), never invent a /teams route —
+    // land on the dashboard section instead (#1062).
+    if (location.pathname !== '/dashboard') {
+      const hash = section === 'home' ? '' : `#section-${section}`
+      navigate(`/dashboard${hash}`, { flushSync: true })
+      onSectionChange(section)
+      return
+    }
+    onSectionChange(section)
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (section === 'home') {
       window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' })

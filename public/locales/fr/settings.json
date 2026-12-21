@@ -31,6 +31,7 @@
   "billing.noSubscriptionHint": "Passez à un forfait supérieur pour plus de sessions et de fonctionnalités.",
   "billing.invoices": "Factures",
   "billing.invoicesEmpty": "Aucune facture pour l'instant.",
+  "billing.stripeDisabled": "La facturation en ligne n'est pas activée pour cet environnement.",
   "billing.invoiceView": "Voir",
   "billing.portalError": "Impossible d'ouvrir le portail de facturation. Réessayez.",
   "teams.title": "Équipes",

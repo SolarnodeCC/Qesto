@@ -19,6 +19,7 @@
   "qr_label": "QR-Code",
   "questions_count": "Fragen ({{count}})",
   "session_title_label": "Sitzungstitel",
+  "session_title_placeholder": "Titel für diese Sitzung eingeben",
   "title_save_error": "Titel konnte nicht gespeichert werden",
   "title_saving": "Speichern…",
   "preflight_title": "Sitzungstitel",

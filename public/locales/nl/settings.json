@@ -31,6 +31,7 @@
   "billing.noSubscriptionHint": "Upgrade voor meer sessies en functies.",
   "billing.invoices": "Facturen",
   "billing.invoicesEmpty": "Nog geen facturen.",
+  "billing.stripeDisabled": "Online facturering is niet ingeschakeld voor deze omgeving.",
   "billing.invoiceView": "Bekijken",
   "billing.portalError": "Factureringsportaal kon niet worden geopend. Probeer het opnieuw.",
   "teams.title": "Teams",

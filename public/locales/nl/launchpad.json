@@ -19,6 +19,7 @@
   "qr_label": "QR-code",
   "questions_count": "Vragen ({{count}})",
   "session_title_label": "Sessietitel",
+  "session_title_placeholder": "Voer een titel in voor deze sessie",
   "title_save_error": "Titel opslaan mislukt",
   "title_saving": "Opslaan…",
   "preflight_title": "Sessietitel",

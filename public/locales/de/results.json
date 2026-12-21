@@ -46,6 +46,8 @@
   "total_responses_label": "Antworten insgesamt: {count}",
   "showing_top": "(zeigt Top {shown} von {total} eindeutigen)",
   "export_csv": "CSV exportieren",
+  "export_csv_plan_required": "CSV-Export erfordert Signal oder Chorus.",
+  "export_csv_upgrade": "Tarife ansehen →",
   "refresh": "Aktualisieren",
   "dashboard_nav": "Dashboard",
   "status_live": "Live",

@@ -5,7 +5,7 @@ const COPY_PREFIX = 'Copy of '
 
 function titleExists(candidate: string, existingTitles: string[]): boolean {
   const lower = candidate.toLowerCase()
-  return existingTitles.some((t) => t.toLowerCase() === lower)
+  return existingTitles.some((t) => String(t ?? '').toLowerCase() === lower)
 }
 
 function truncateTitle(value: string): string {

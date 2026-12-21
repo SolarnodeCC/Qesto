@@ -8,6 +8,7 @@ import type { DashboardSection } from '../../layouts/AppShellLayout'
 import { StatusBadge } from '../../ui/StatusBadge'
 import { EmptyState, SkeletonLine } from '../../ui/components'
 import { sessionStatusLabel } from '../../lib/session-status-label'
+import { relativeSessionTime, sessionDateTimeAttr } from '../../lib/safe-date'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -15,17 +16,6 @@ function sessionLink(s: SessionSummary): string {
   if (s.status === 'live') return `/sessions/${s.id}/present`
   if (s.status === 'closed' || s.status === 'archived') return `/sessions/${s.id}/results`
   return `/sessions/${s.id}/launchpad`
-}
-
-function relativeTime(ts: number): string {
-  const diff = Date.now() - ts
-  const minutes = Math.floor(diff / 60000)
-  const hours = Math.floor(diff / 3600000)
-  const days = Math.floor(diff / 86400000)
-  if (days >= 1) return `${days}d ago`
-  if (hours >= 1) return `${hours}h ago`
-  if (minutes >= 1) return `${minutes}m ago`
-  return 'just now'
 }
 
 // ── Skeletons ─────────────────────────────────────────────────────────────────
@@ -241,11 +231,11 @@ export function RecentSessionsSection({
                           to={link}
                           className="block text-[15px] font-semibold text-pulse-900 dark:text-[var(--text-primary)] truncate hover:text-teal-700 dark:hover:text-teal-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded"
                         >
-                          {s.title}
+                          {s.title?.trim() || 'Untitled session'}
                         </Link>
                         <div className="flex items-center gap-3 mt-0.5 text-[12px] text-pulse-500 dark:text-[var(--text-muted)]">
-                          <time dateTime={new Date(s.created_at).toISOString()}>
-                            {relativeTime(s.created_at)}
+                          <time dateTime={sessionDateTimeAttr(s.created_at)}>
+                            {relativeSessionTime(s.created_at)}
                           </time>
                           {s.code && (
                             <>

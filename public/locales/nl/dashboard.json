@@ -70,6 +70,7 @@
   "noSessionsYet": "Nog geen sessies",
   "postSessionReview": "Nabespreking",
   "exportExcel": "Exporteren naar Excel/CSV",
+  "exportCsvPlanRequired": "CSV-export vereist Signal of Chorus. Open Instellingen → Facturering om te upgraden.",
   "duplicate": "Dupliceren",
   "duplicating": "Dupliceren…",
   "duplicateTitleModal": {

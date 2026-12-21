@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Download, Eye, EyeOff, Link2, Pause, Play, Shuffle, Sparkles, Subtitles, Timer } from 'lucide-react'
 import type { SoftTimer } from './useSoftTimer'
 import { CanvasThemePicker } from '../../components/CanvasThemePicker'
@@ -24,6 +24,8 @@ export interface PresenterControlsProps {
   timerInput: string
   timer: SoftTimer
   copied: boolean
+  /** Plan gate for CSV export (`resultsExport`). */
+  canExportCsv?: boolean
   onBack: () => void
   onAdvance: () => void
   onClose: () => void
@@ -65,6 +67,7 @@ export function PresenterControls({
   timerInput,
   timer,
   copied,
+  canExportCsv = true,
   onBack,
   onAdvance,
   onClose,
@@ -82,6 +85,7 @@ export function PresenterControls({
   captionLocale,
   onCaptionLocaleChange,
 }: PresenterControlsProps) {
+  const navigate = useNavigate()
   const t = useT('captions')
   const tp = useT('present')
   // Captions toggle is a disabled "coming soon" affordance until audio capture ships.
@@ -123,9 +127,13 @@ export function PresenterControls({
         </button>
         {closeError && <span className="text-xs text-red-400">{closeError}</span>}
         {id && isClosed && (
-          <Link to={`/sessions/${id}/results`} className="text-xs text-teal-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 rounded-lg">
+          <button
+            type="button"
+            onClick={() => navigate(`/sessions/${id}/results`, { flushSync: true })}
+            className="text-xs text-teal-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 rounded-lg"
+          >
             {tp('ctrl.viewResults')}
-          </Link>
+          </button>
         )}
       </div>
 
@@ -252,7 +260,7 @@ export function PresenterControls({
           </button>
         )}
         {id && (
-          isClosed ? (
+          isClosed && canExportCsv ? (
             <a
               href={`/api/sessions/${encodeURIComponent(id)}/export.csv`}
               download
@@ -264,7 +272,11 @@ export function PresenterControls({
           ) : (
             <span
               className="inline-flex items-center gap-1.5 rounded-lg px-3 min-h-[44px] font-medium bg-pulse-700 text-pulse-300 cursor-not-allowed text-sm"
-              title={tp('ctrl.exportCsvDisabledTitle')}
+              title={
+                !canExportCsv
+                  ? tp('ctrl.exportCsvPlanTitle')
+                  : tp('ctrl.exportCsvDisabledTitle')
+              }
             >
               <Download size={14} aria-hidden="true" />
               {tp('ctrl.exportCsv')}

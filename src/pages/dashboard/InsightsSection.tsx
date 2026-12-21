@@ -44,7 +44,7 @@ export function InsightsSection({
             <CoachingCard sessionId={closedSessions[0].id} enabled={!insightsLoading} />
             <SimilarSessionsPanel
               sessionId={closedSessions[0].id}
-              defaultQuery={closedSessions[0].title}
+              defaultQuery={closedSessions[0].title ?? ''}
               enabled={!insightsLoading}
             />
           </>

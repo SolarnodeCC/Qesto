@@ -8,6 +8,8 @@ type SessionTitleFieldProps = {
   editable: boolean
   onSaved?: (title: string) => void
   label?: string
+  /** Shown only when the input is empty — never reuse the field label as a fake value. */
+  placeholder?: string
   saveErrorLabel?: string
   savingLabel?: string
   className?: string
@@ -19,6 +21,7 @@ export default function SessionTitleField({
   editable,
   onSaved,
   label,
+  placeholder,
   saveErrorLabel = 'Could not save title',
   savingLabel = 'Saving…',
   className = '',
@@ -75,7 +78,7 @@ export default function SessionTitleField({
   if (!editable) {
     return (
       <h1 tabIndex={-1} className={`text-3xl font-semibold focus:outline-none dark:text-[#F0F2F8] ${className}`}>
-        {title}
+        {title.trim() || placeholder || 'Untitled session'}
       </h1>
     )
   }
@@ -96,8 +99,9 @@ export default function SessionTitleField({
         onKeyDown={handleKeyDown}
         disabled={saving}
         maxLength={SESSION_TITLE_MAX}
+        placeholder={placeholder}
         aria-invalid={error ? true : undefined}
-        className="w-full text-3xl font-semibold bg-transparent border-b border-transparent hover:border-pulse-200 focus:border-teal-500 focus:outline-none focus:ring-0 dark:text-[#F0F2F8] dark:hover:border-[#2A3858] dark:focus:border-teal-500 disabled:opacity-60 px-0 py-1"
+        className="w-full text-3xl font-semibold bg-transparent border-b border-transparent hover:border-pulse-200 focus:border-teal-500 focus:outline-none focus:ring-0 dark:text-[#F0F2F8] dark:hover:border-[#2A3858] dark:focus:border-teal-500 disabled:opacity-60 px-0 py-1 placeholder:text-pulse-300 dark:placeholder:text-[#3A4660]"
       />
       {(saving || error) && (
         <p
