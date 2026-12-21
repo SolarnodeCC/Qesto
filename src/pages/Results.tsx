@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useQuotaUsage } from '../hooks/useQuotaUsage'
 import { useCountUp } from '../hooks/useCountUp'
+import { votePercent } from '../lib/vote-percent'
 import { useT } from '../i18n'
 import type { PollOption, SessionStatus } from '@/types/session'
 import { api, type ApiError } from '../api/client'
@@ -21,9 +22,9 @@ function getResultFontSize(count: number, maxCount: number): number {
 }
 
 // A single tally row. The bar width already transitions via CSS; useCountUp
-// tweens the visible count/percent so the numbers move with the bar (Finding 5
-// #1). aria-label uses the final values so assistive tech is never read a
-// mid-tween number.
+// tweens the visible count so the number moves with the bar (Finding 5 #1).
+// The percent label stays on the final integer share so 1/1 never flashes
+// "99%" (#1076). aria-label uses the final values for assistive tech.
 function ResultRow({
   label,
   count,
@@ -40,7 +41,6 @@ function ResultRow({
   winnerSuffix: string
 }) {
   const shownCount = useCountUp(count)
-  const shownPct = useCountUp(pct)
   return (
     <li className="space-y-1">
       <div className="flex justify-between text-sm">
@@ -49,7 +49,7 @@ function ResultRow({
           {isWinner ? winnerSuffix : ''}
         </span>
         <span className="font-medium tabular-nums">
-          {shownCount} ({shownPct}%)
+          {shownCount} ({pct}%)
         </span>
       </div>
       <div
@@ -169,7 +169,7 @@ function QuestionResult({
       <h2 className="text-xl font-semibold">{question.prompt}</h2>
       <ul className="space-y-3">
         {rows.map((r) => {
-          const pct = question.total === 0 ? 0 : Math.round((r.count / question.total) * 100)
+          const pct = votePercent(r.count, question.total)
           const barPct = max === 0 ? 0 : Math.round((r.count / max) * 100)
           const isWinner = !!(winner && r.id === winner.id && r.count > 0)
           return (
@@ -201,7 +201,11 @@ export default function Results() {
   const userId = auth.status === 'authenticated' ? auth.user.id : undefined
   const { data: quotaData, loading: quotaLoading } = useQuotaUsage(userId)
   const canExportCsv = quotaData?.quotas.features_unlocked.resultsExport === true
-  const canInsightsAI = !quotaLoading && quotaData?.quotas.features_unlocked.insightsAI === true
+  // Same gate as Dashboard (#1075): wait until auth + quota are known.
+  const quotaReady =
+    auth.status === 'authenticated' && !quotaLoading && quotaData !== null
+  const canInsightsAI =
+    quotaReady && quotaData.quotas.features_unlocked.insightsAI === true
 
   const load = useCallback(async () => {
     if (!id) return

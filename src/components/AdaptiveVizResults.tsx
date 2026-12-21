@@ -29,13 +29,16 @@
 import { memo, useId, useMemo } from 'react'
 import { useT } from '../i18n'
 import { useCountUp } from '../hooks/useCountUp'
+import { votePercent } from '../lib/vote-percent'
 
 /**
  * Renders a single number that tweens from its previous value to `value`
- * (Finding 5 #1), so percent/count labels move with the already-animated
- * bars. Reduced-motion is handled inside useCountUp. Kept as a component so the
- * hook has a stable render boundary inside the chart `.map()` loops; aria
- * labels on the parents continue to use the final values.
+ * (Finding 5 #1), so count labels move with the already-animated bars.
+ * Percentages are NOT tweened — a 0→100 ease briefly paints "99%" which
+ * live QA read as wrong for 1/1 votes (#1076). Reduced-motion is handled
+ * inside useCountUp. Kept as a component so the hook has a stable render
+ * boundary inside the chart `.map()` loops; aria labels on the parents
+ * continue to use the final values.
  */
 function CountUp({ value }: { value: number }) {
   return <>{useCountUp(value)}</>
@@ -225,7 +228,7 @@ function DonutViz({ options, total, winnerId }: DonutVizProps) {
       {/* Legend */}
       <ul className="space-y-3 flex-1 min-w-[120px]">
         {segments.map((seg) => {
-          const pct = total === 0 ? 0 : Math.round((seg.count / total) * 100)
+          const pct = votePercent(seg.count, total)
           return (
             <li key={seg.id} className="flex items-center gap-2.5">
               <span
@@ -248,7 +251,7 @@ function DonutViz({ options, total, winnerId }: DonutVizProps) {
                 style={{ color: 'var(--canvas-text)' }}
                 aria-label={t('viz.ariaDonut', { label: seg.label, count: String(seg.count), pct: String(pct) })}
               >
-                <CountUp value={seg.count} /> (<CountUp value={pct} />%)
+                <CountUp value={seg.count} /> ({pct}%)
               </span>
             </li>
           )
@@ -274,7 +277,7 @@ function HBarChart({ options, max, total, winnerId }: HBarChartProps) {
     <ul className="space-y-3 w-full" aria-live="polite">
       {options.map((o) => {
         const pct = max === 0 ? 0 : Math.round((o.count / max) * 100)
-        const totalPct = total === 0 ? 0 : Math.round((o.count / total) * 100)
+        const totalPct = votePercent(o.count, total)
         const isWinner = o.id === winnerId
         return (
           <li key={o.id} className="grid gap-1">
@@ -293,7 +296,7 @@ function HBarChart({ options, max, total, winnerId }: HBarChartProps) {
                 className="text-sm font-bold tabular-nums shrink-0"
                 style={{ color: 'var(--canvas-text)' }}
               >
-                <CountUp value={o.count} /> (<CountUp value={totalPct} />%)
+                <CountUp value={o.count} /> ({totalPct}%)
               </span>
             </div>
             <div
@@ -330,7 +333,7 @@ function VBarChart({ options, max, total, winnerId }: VBarChartProps) {
     <ul className="flex items-end justify-around gap-4 h-32 w-full" aria-live="polite">
       {options.map((o) => {
         const heightPct = max === 0 ? 0 : Math.round((o.count / max) * 100)
-        const totalPct = total === 0 ? 0 : Math.round((o.count / total) * 100)
+        const totalPct = votePercent(o.count, total)
         const isWinner = o.id === winnerId
         return (
           <li
@@ -342,7 +345,7 @@ function VBarChart({ options, max, total, winnerId }: VBarChartProps) {
               className="text-xs font-bold tabular-nums"
               style={{ color: 'var(--canvas-text)' }}
             >
-              <CountUp value={o.count} /> (<CountUp value={totalPct} />%)
+              <CountUp value={o.count} /> ({totalPct}%)
             </span>
             {/* Fixed-height track so the fill's percentage height resolves — a
                 flex child with no definite height (the <li> here) can't host a

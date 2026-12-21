@@ -15,14 +15,15 @@ test.describe('Session wizard host funnel', () => {
     await expectAuthenticatedDashboard(page)
 
     const title = `E2E Wizard ${Date.now()}`
-    const { sessionId } = await createSessionViaWizard(page, {
+    await createSessionViaWizard(page, {
       title,
       goal: 'Validate the host wizard funnel end-to-end.',
       questionPrompt: 'How is the team doing?',
     })
 
     await expect(page.getByRole('button', { name: /open lobby/i })).toBeVisible({ timeout: 15_000 })
-    await expect(page.locator(`#session-title-${sessionId}`)).toHaveValue(title)
+    // Launchpad renders the title as an <h1> (click-to-edit), not an input (#1074).
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
   })
 
   test('launchpad can start a wizard-created session', async ({ page }) => {

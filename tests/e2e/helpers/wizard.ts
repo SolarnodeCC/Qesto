@@ -34,6 +34,7 @@ export async function createSessionViaWizard(
   if (!match?.[1]) throw new Error('Expected launchpad URL after wizard launch')
   const sessionId = match[1]
 
-  await expect(page.locator(`#session-title-${sessionId}`)).toHaveValue(opts.title)
+  // Launchpad renders the title as an <h1> (click-to-edit), not an input (#1074).
+  await expect(page.getByRole('heading', { level: 1, name: opts.title })).toBeVisible()
   return { sessionId, title: opts.title }
 }
