@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /**
- * Requirement: CANVAS-ADAPTIVE-VIZ-01 — word_cloud / open answers render on the presenter + display canvas.
+ * Requirement: CANVAS-ADAPTIVE-VIZ-01 — word_cloud / open answers render on the
+ * presenter + display canvas. Issue #1076 — live Presenter percent for 1/1
+ * must show 100%, never a CountUp mid-tween of 99%.
  */
-// Regression: text kinds have no `options`, and the "no options → waiting"
-// branch ran first, so the canvas said "Waiting for responses" forever.
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { AdaptiveVizResults } from '../../src/components/AdaptiveVizResults'
@@ -26,5 +26,48 @@ describe('AdaptiveVizResults — text question kinds', () => {
   it('still shows the waiting state for a poll with no options', () => {
     render(<AdaptiveVizResults options={[]} total={0} questionKind="poll" />)
     expect(screen.queryByLabelText('Word cloud results')).toBeNull()
+  })
+})
+
+describe('AdaptiveVizResults — live vote percent (#1076)', () => {
+  it('shows 100% for a single unanimous vote on a binary poll (not 99%)', () => {
+    // Snap CountUp immediately so we assert the settled percent label, not a
+    // mid-tween count — the percent itself is no longer tweened.
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+
+    const { rerender } = render(
+      <AdaptiveVizResults
+        options={[
+          { id: 'ja', label: 'Ja', count: 0 },
+          { id: 'nee', label: 'Nee', count: 0 },
+        ]}
+        total={0}
+        questionKind="consent"
+      />,
+    )
+
+    rerender(
+      <AdaptiveVizResults
+        options={[
+          { id: 'ja', label: 'Ja', count: 1 },
+          { id: 'nee', label: 'Nee', count: 0 },
+        ]}
+        total={1}
+        questionKind="consent"
+      />,
+    )
+
+    // Visible label uses the final integer share — never a CountUp 99 mid-frame.
+    expect(screen.getByLabelText(/Ja: 1 \(100% of votes\)/i)).toHaveTextContent('1 (100%)')
+    expect(screen.queryByText(/99%/)).toBeNull()
   })
 })

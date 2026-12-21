@@ -1,13 +1,12 @@
 import { Check } from 'lucide-react'
 import { useT } from '../../i18n'
-import { useCountUp } from '../../hooks/useCountUp'
+import { votePercent } from '../../lib/vote-percent'
 
 type OrderedOption = { id: string; label: string; count: number }
 
-// One live-results row. The bar width is already CSS-transitioned; useCountUp
-// tweens the visible percentage so the number moves with the bar as live votes
-// arrive (Finding 5 #1). The percentage span is not aria-live, so tweening it
-// does not spam assistive tech (the total below stays instant + aria-live).
+// One live-results row. The bar width is already CSS-transitioned. The
+// percentage label uses the final integer share (not a CountUp tween) so
+// 1/1 never flashes "99%" (#1076).
 function PostVoteRow({
   label,
   pct,
@@ -19,7 +18,6 @@ function PostVoteRow({
   isMyVote: boolean
   yourVoteLabel: string
 }) {
-  const shownPct = useCountUp(pct)
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-sm">
@@ -27,7 +25,7 @@ function PostVoteRow({
           {label}
           {isMyVote && <span className="ml-1.5 text-xs text-teal-500">· {yourVoteLabel}</span>}
         </span>
-        <span className="text-pulse-500 dark:text-[var(--text-muted)] tabular-nums">{shownPct}%</span>
+        <span className="text-pulse-500 dark:text-[var(--text-muted)] tabular-nums">{pct}%</span>
       </div>
       <div className="h-2 bg-pulse-100 dark:bg-white/10 rounded-full overflow-hidden">
         <div
@@ -64,7 +62,7 @@ export function PostVoteResults({ questionKind, ordered, resultsTotal, myVotes }
             {t('live_results')}
           </p>
           {ordered.map((o) => {
-            const pct = resultsTotal === 0 ? 0 : Math.round((o.count / resultsTotal) * 100)
+            const pct = votePercent(o.count, resultsTotal)
             return (
               <PostVoteRow
                 key={o.id}

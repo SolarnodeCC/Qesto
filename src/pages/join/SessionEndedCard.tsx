@@ -1,5 +1,6 @@
 import { CheckCircle2 } from 'lucide-react'
 import { useT } from '../../i18n'
+import { votePercent } from '../../lib/vote-percent'
 
 type OrderedOption = { id: string; label: string; count: number }
 
@@ -23,7 +24,7 @@ export function SessionEndedCard({ ordered, maxCount, resultsTotal }: SessionEnd
         <div className="mt-4 space-y-3 text-left">
           <p className="text-xs font-semibold uppercase tracking-wider text-pulse-500 dark:text-[var(--text-secondary)]">{t('final_results')}</p>
           {ordered.map((o) => {
-            const pct = maxCount === 0 ? 0 : Math.round((o.count / resultsTotal) * 100)
+            const pct = votePercent(o.count, resultsTotal)
             const isWinner = o.count === maxCount && maxCount > 0
             return (
               <div key={o.id} className="space-y-1">

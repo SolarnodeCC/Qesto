@@ -38,19 +38,26 @@ export default function Dashboard() {
   const userId = auth.status === 'authenticated' ? auth.user.id : undefined
   const { data: quotaData, loading: quotaLoading } = useQuotaUsage(userId)
   const canExportCsv = quotaData?.quotas.features_unlocked.resultsExport === true
-  // Gate insights fetches on the plan capability so free Pulse never hammers
-  // GET /insights with guaranteed 403s (#1071). Wait until quota is known.
-  const canInsightsAI = !quotaLoading && quotaData?.quotas.features_unlocked.insightsAI === true
+  // Gate insights fetches strictly on insightsAI (#1071 / #1075). Never fire
+  // while /api/auth/me is still loading, while quota is unknown, or when the
+  // plan does not unlock AI insights — free Pulse must not 403-spam /insights.
+  const quotaReady =
+    auth.status === 'authenticated' && !quotaLoading && quotaData !== null
+  const canInsightsAI =
+    quotaReady && quotaData.quotas.features_unlocked.insightsAI === true
   const closedSessions = useMemo(
     () => state.status === 'ready'
       ? state.sessions.filter((s) => s.status === 'closed' || s.status === 'archived')
       : [],
     [state],
   )
-  const { themes: insightThemes, loading: insightsLoading, planGated, analyzeSession } = useInsights(
+  const { themes: insightThemes, loading: insightsLoading, planGated: insightsPlanGated, analyzeSession } = useInsights(
     closedSessions,
     canInsightsAI && (activeSection === 'insights' || activeSection === 'home'),
   )
+  // When the plan cannot use insightsAI, treat the section as plan-gated even
+  // if useInsights never ran (it leaves planGated=false when enabled=false).
+  const planGated = !canInsightsAI || insightsPlanGated
   const [wizardOpen, setWizardOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
