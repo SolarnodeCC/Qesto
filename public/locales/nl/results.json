@@ -46,6 +46,8 @@
   "total_responses_label": "Totaal reacties: {count}",
   "showing_top": "(top {shown} van {total} unieke)",
   "export_csv": "CSV exporteren",
+  "export_csv_plan_required": "CSV-export vereist Signal of Chorus.",
+  "export_csv_upgrade": "Bekijk abonnementen →",
   "refresh": "Vernieuwen",
   "dashboard_nav": "Dashboard",
   "status_live": "Live",

@@ -29,20 +29,8 @@ export default function SolutionPageTemplate({
   bottomCta,
   navSlot,
 }: SolutionPageProps) {
-  const faqJsonLd = faq
-    ? {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: faq.items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: item.answer,
-        },
-      })),
-    }
-    : null
+  // FAQ JSON-LD used to be rendered as an inline <script>; CSP only allows the
+  // shell's hashed JSON-LD, so we no longer emit it client-side.
 
   return (
     <MainLayout navSlot={navSlot}>
@@ -373,11 +361,7 @@ export default function SolutionPageTemplate({
           </div>
         </Reveal>
       )}
-      {faqJsonLd && (
-        <script type="application/ld+json">
-          {JSON.stringify(faqJsonLd)}
-        </script>
-      )}
+      {/* FAQ JSON-LD intentionally omitted (CSP — see public/_headers). */}
 
       {/* Bottom CTA */}
       {bottomCta && (

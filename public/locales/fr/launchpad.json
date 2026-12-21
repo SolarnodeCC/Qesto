@@ -19,6 +19,7 @@
   "qr_label": "Code QR",
   "questions_count": "Questions ({{count}})",
   "session_title_label": "Titre de la séance",
+  "session_title_placeholder": "Saisissez un titre pour cette séance",
   "title_save_error": "Impossible d'enregistrer le titre",
   "title_saving": "Enregistrement…",
   "preflight_title": "Titre de la séance",

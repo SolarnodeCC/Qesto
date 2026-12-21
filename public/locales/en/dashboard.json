@@ -70,6 +70,7 @@
   "noSessionsYet": "No sessions yet",
   "postSessionReview": "Post-session review",
   "exportExcel": "Export Excel/CSV",
+  "exportCsvPlanRequired": "CSV export requires Signal or Chorus. Open Settings → Billing to upgrade.",
   "duplicate": "Duplicate",
   "duplicating": "Duplicating…",
   "duplicateTitleModal": {

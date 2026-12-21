@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react'
 import { X } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
 import { getLanguageHeader, useT } from '../i18n'
+import { SESSION_TITLE_MAX } from '../lib/session-title'
 import { api, getAuthToken } from '../api/client'
 import { apiUrl } from '../config/api'
 import type { PollOption } from '@/types/session'
@@ -29,7 +29,8 @@ import { SessionWizardFooter } from './session-wizard/SessionWizardFooter'
 export interface SessionWizardProps {
   open: boolean
   onClose: () => void
-  onSessionCreated?: () => void
+  /** Called with the new session id after a successful launch; parent owns navigation. */
+  onSessionCreated?: (sessionId: string) => void
   initialTemplate?: {
     id: string
     name: string
@@ -43,7 +44,6 @@ export interface SessionWizardProps {
 }
 
 export default function SessionWizard({ open, onClose, onSessionCreated, initialTemplate = null }: SessionWizardProps) {
-  const navigate = useNavigate()
   const t = useT('wizard')
   const [state, dispatch] = useReducer(wizardReducer, WIZARD_INITIAL)
 
@@ -56,10 +56,15 @@ export default function SessionWizard({ open, onClose, onSessionCreated, initial
 
   const headingRef = useRef<HTMLHeadingElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
+  const wasOpenRef = useRef(false)
 
+  // RESET only on open edge (false→true), not when initialTemplate identity flips
+  // mid-flight — that used to wipe sessionId while the modal was still open.
   useEffect(() => {
-    if (!open) return
-    dispatch({ type: 'RESET', template: initialTemplate })
+    if (open && !wasOpenRef.current) {
+      dispatch({ type: 'RESET', template: initialTemplate })
+    }
+    wasOpenRef.current = open
   }, [open, initialTemplate])
 
   useEffect(() => {
@@ -211,79 +216,87 @@ export default function SessionWizard({ open, onClose, onSessionCreated, initial
 
   async function handleLaunch() {
     if (!sessionId) return
+    const launchedId = sessionId
     dispatch({ type: 'SET_LAUNCHING', value: true })
     dispatch({ type: 'SET_LAUNCH_ERROR', value: null })
 
-    const usedAiQuestions = activeQuestions.some((q) => q.fromAI)
-    const optionsBody: Record<string, unknown> = { anonymity, vote_policy: votePolicy, session_mode: sessionMode, is_public: isPublic ? 1 : 0 }
-    if (usedAiQuestions) {
-      optionsBody.ai_generated = true
-      optionsBody.ai_consent_at = Date.now()
-      if (generatedAiGroundingHash) optionsBody.ai_grounding_hash = generatedAiGroundingHash
-      optionsBody.ai_accepted_count = questions.filter((q) => q.fromAI && q.accepted).length
-      optionsBody.ai_dismissed_count = questions.filter((q) => q.fromAI && q.dismissed).length
-    }
-    const acceptedAiCount = usedAiQuestions ? questions.filter((q) => q.fromAI && q.accepted).length : 0
-    const dismissedAiCount = usedAiQuestions ? questions.filter((q) => q.fromAI && q.dismissed).length : 0
+    try {
+      const usedAiQuestions = activeQuestions.some((q) => q.fromAI)
+      const optionsBody: Record<string, unknown> = {
+        title: title.trim().slice(0, SESSION_TITLE_MAX),
+        anonymity,
+        vote_policy: votePolicy,
+        session_mode: sessionMode,
+        is_public: isPublic ? 1 : 0,
+      }
+      if (usedAiQuestions) {
+        optionsBody.ai_generated = true
+        optionsBody.ai_consent_at = Date.now()
+        if (generatedAiGroundingHash) optionsBody.ai_grounding_hash = generatedAiGroundingHash
+        optionsBody.ai_accepted_count = questions.filter((q) => q.fromAI && q.accepted).length
+        optionsBody.ai_dismissed_count = questions.filter((q) => q.fromAI && q.dismissed).length
+      }
+      const acceptedAiCount = usedAiQuestions ? questions.filter((q) => q.fromAI && q.accepted).length : 0
+      const dismissedAiCount = usedAiQuestions ? questions.filter((q) => q.fromAI && q.dismissed).length : 0
 
-    const optionsRes = await api<unknown>(`/api/sessions/${encodeURIComponent(sessionId)}`, {
-      method: 'PATCH',
-      body: optionsBody,
-    })
-    if (!optionsRes.ok) {
-      dispatch({ type: 'SET_LAUNCH_ERROR', value: (optionsRes as { ok: false; error: { message: string } }).error.message })
-      dispatch({ type: 'SET_LAUNCHING', value: false })
-      return
-    }
-
-    if (activeQuestions.length > 0) {
-      const questionsBody = activeQuestions.map((q) => {
-        const filledOptions = q.options.filter((o) => o.label.trim())
-        const body: Record<string, unknown> = { kind: q.kind, prompt: q.prompt }
-        if (filledOptions.length >= 2) body.options = filledOptions
-        return body
+      const optionsRes = await api<unknown>(`/api/sessions/${encodeURIComponent(launchedId)}`, {
+        method: 'PATCH',
+        body: optionsBody,
       })
-      const res = await api<unknown>(`/api/sessions/${encodeURIComponent(sessionId)}/questions/batch`, {
-        method: 'POST',
-        body: { questions: questionsBody },
-      })
-      if (!res.ok) {
-        dispatch({ type: 'SET_LAUNCH_ERROR', value: (res as { ok: false; error: { message: string } }).error.message })
-        dispatch({ type: 'SET_LAUNCHING', value: false })
+      if (!optionsRes.ok) {
+        dispatch({ type: 'SET_LAUNCH_ERROR', value: (optionsRes as { ok: false; error: { message: string } }).error.message })
         return
       }
-    }
 
-    if (energizerId) {
-      const backendKind = ENERGIZER_BACKEND_KIND[energizerId]
-      if (backendKind) {
-        const res = await api<unknown>(`/api/sessions/${encodeURIComponent(sessionId)}/energizers`, {
+      if (activeQuestions.length > 0) {
+        const questionsBody = activeQuestions.map((q) => {
+          const filledOptions = q.options.filter((o) => o.label.trim())
+          const body: Record<string, unknown> = { kind: q.kind, prompt: q.prompt }
+          if (filledOptions.length >= 2) body.options = filledOptions
+          return body
+        })
+        const res = await api<unknown>(`/api/sessions/${encodeURIComponent(launchedId)}/questions/batch`, {
           method: 'POST',
-          body: { kind: backendKind, prompt: ENERGIZER_DEFAULT_PROMPT[energizerId] ?? energizerId },
+          body: { questions: questionsBody },
         })
         if (!res.ok) {
           dispatch({ type: 'SET_LAUNCH_ERROR', value: (res as { ok: false; error: { message: string } }).error.message })
-          dispatch({ type: 'SET_LAUNCHING', value: false })
           return
         }
       }
-    }
 
-    await api<unknown>('/api/sessions/journey-events', {
-      method: 'POST',
-      body: { event: 'wizard.completed', sessionId },
-    })
-    if (usedAiQuestions) {
+      if (energizerId) {
+        const backendKind = ENERGIZER_BACKEND_KIND[energizerId]
+        if (backendKind) {
+          const res = await api<unknown>(`/api/sessions/${encodeURIComponent(launchedId)}/energizers`, {
+            method: 'POST',
+            body: { kind: backendKind, prompt: ENERGIZER_DEFAULT_PROMPT[energizerId] ?? energizerId },
+          })
+          if (!res.ok) {
+            dispatch({ type: 'SET_LAUNCH_ERROR', value: (res as { ok: false; error: { message: string } }).error.message })
+            return
+          }
+        }
+      }
+
       await api<unknown>('/api/sessions/journey-events', {
         method: 'POST',
-        body: { event: 'ai.suggestions_resolved', sessionId, count: acceptedAiCount, value: dismissedAiCount },
+        body: { event: 'wizard.completed', sessionId: launchedId },
       })
-    }
+      if (usedAiQuestions) {
+        await api<unknown>('/api/sessions/journey-events', {
+          method: 'POST',
+          body: { event: 'ai.suggestions_resolved', sessionId: launchedId, count: acceptedAiCount, value: dismissedAiCount },
+        })
+      }
 
-    dispatch({ type: 'SET_LAUNCHING', value: false })
-    onSessionCreated?.()
-    navigate(`/sessions/${sessionId}/launchpad`)
-    onClose()
+      // Parent owns navigation (flushSync) so React Router does not keep the
+      // dashboard painted while the launchpad chunk loads.
+      onClose()
+      onSessionCreated?.(launchedId)
+    } finally {
+      dispatch({ type: 'SET_LAUNCHING', value: false })
+    }
   }
 
   function jumpToStep(target: WizardStep) {

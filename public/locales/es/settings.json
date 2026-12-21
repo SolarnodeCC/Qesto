@@ -31,6 +31,7 @@
   "billing.noSubscriptionHint": "Mejora tu plan para más sesiones y funciones.",
   "billing.invoices": "Facturas",
   "billing.invoicesEmpty": "Aún no hay facturas.",
+  "billing.stripeDisabled": "La facturación en línea no está habilitada en este entorno.",
   "billing.invoiceView": "Ver",
   "billing.portalError": "No se pudo abrir el portal de facturación. Inténtalo de nuevo.",
   "teams.title": "Equipos",

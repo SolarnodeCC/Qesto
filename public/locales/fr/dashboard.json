@@ -70,6 +70,7 @@
   "noSessionsYet": "Aucune session pour le moment",
   "postSessionReview": "Récapitulatif post-session",
   "exportExcel": "Exporter en Excel/CSV",
+  "exportCsvPlanRequired": "L'export CSV nécessite Signal ou Chorus. Ouvrez Paramètres → Facturation pour passer à un forfait supérieur.",
   "duplicate": "Dupliquer",
   "duplicating": "Duplication en cours…",
   "duplicateTitleModal": {

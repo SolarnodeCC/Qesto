@@ -225,7 +225,7 @@ export default function Launchpad() {
   }
 
   const localPreFlightItems: PreFlightItem[] = [
-    { key: 'title', label: t('preflight_title'), valid: data.session.title.trim().length > 0 },
+    { key: 'title', label: t('preflight_title'), valid: (data.session.title ?? '').trim().length > 0 },
     { key: 'question', label: t('preflight_question'), valid: data.questions.length > 0 },
     { key: 'consent', label: t('preflight_consent'), valid: true },
   ]
@@ -263,9 +263,10 @@ export default function Launchpad() {
         <header className="space-y-3">
           <SessionTitleField
             sessionId={id!}
-            title={data.session.title}
+            title={data.session.title ?? ''}
             editable={data.session.status === 'draft'}
             label={t('session_title_label')}
+            placeholder={t('session_title_placeholder')}
             saveErrorLabel={t('title_save_error')}
             savingLabel={t('title_saving')}
             onSaved={() => { void reload(); void refreshPreFlight() }}

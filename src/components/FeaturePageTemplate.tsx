@@ -104,20 +104,8 @@ export default function FeaturePageTemplate({
   bottomCta,
 }: FeaturePageProps) {
   const hasHeroImage = Boolean(hero.imageUrl && hero.imageAlt)
-  const faqJsonLd = faq
-    ? {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: faq.items.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: item.answer,
-        },
-      })),
-    }
-    : null
+  // FAQ JSON-LD used to be rendered as an inline <script>; CSP only allows the
+  // shell's hashed JSON-LD, so we no longer emit it client-side.
 
   return (
     <MainLayout>
@@ -410,11 +398,8 @@ export default function FeaturePageTemplate({
           </div>
         </section>
       )}
-      {faqJsonLd && (
-        <script type="application/ld+json">
-          {JSON.stringify(faqJsonLd)}
-        </script>
-      )}
+      {/* FAQ JSON-LD is intentionally not rendered as an inline <script>:
+          CSP only allows the shell's hashed JSON-LD (see public/_headers). */}
 
       {/* Bottom CTA */}
       <section aria-labelledby="feature-cta-heading" className="py-16 md:py-24">

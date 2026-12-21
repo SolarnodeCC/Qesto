@@ -315,6 +315,47 @@ describe('password signup + login', () => {
     expect(resp.error.code).toBe('email_taken')
   })
 
+  it('rolls back the user row when password KV write fails (no orphan account)', async () => {
+    const db = new D1Mock()
+    const usersKv = new KVMock()
+    const originalPut = usersKv.put.bind(usersKv)
+    let puts = 0
+    usersKv.put = async (key: string, value: string, opts?: { expirationTtl?: number }) => {
+      puts += 1
+      // Fail the password credential write (pwd:*) — leave other KV keys alone.
+      if (key.startsWith('pwd:')) throw new Error('simulated USERS_KV put failure')
+      return originalPut(key, value, opts)
+    }
+    const app = createApp()
+    const env = makeEnv(db, { users: usersKv })
+
+    const res = await app.fetch(
+      new Request('http://local/api/auth/password/signup', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'orphan@example.com', password: SIGNUP_PASSWORD, name: 'Orphan' }),
+      }),
+      env,
+    )
+    expect(res.status).toBe(500)
+    expect(puts).toBeGreaterThanOrEqual(1)
+    // Compensating DELETE must leave no user row — retry must not hit email_taken.
+    expect(db.users.size).toBe(0)
+
+    // Restore put so a retry can succeed.
+    usersKv.put = originalPut
+    const retry = await app.fetch(
+      new Request('http://local/api/auth/password/signup', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'orphan@example.com', password: SIGNUP_PASSWORD, name: 'Orphan' }),
+      }),
+      env,
+    )
+    expect(retry.status).toBe(201)
+    expect(db.users.size).toBe(1)
+  })
+
   it('rejects passwords shorter than 8 chars with 400', async () => {
     const db = new D1Mock()
     const app = createApp()

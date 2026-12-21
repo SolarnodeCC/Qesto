@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useQuotaUsage } from '../hooks/useQuotaUsage'
 import { useCountUp } from '../hooks/useCountUp'
 import { useT } from '../i18n'
 import type { PollOption, SessionStatus } from '@/types/session'
@@ -196,6 +197,10 @@ export default function Results() {
   const t = useT('results')
   const { id } = useParams<{ id: string }>()
   const [state, setState] = useState<State>({ status: 'loading' })
+  const [exportHint, setExportHint] = useState<string | null>(null)
+  const userId = auth.status === 'authenticated' ? auth.user.id : undefined
+  const { data: quotaData } = useQuotaUsage(userId)
+  const canExportCsv = quotaData?.quotas.features_unlocked.resultsExport === true
 
   const load = useCallback(async () => {
     if (!id) return
@@ -250,6 +255,11 @@ export default function Results() {
 
   function handleExport() {
     if (questions.length === 0) return
+    if (!canExportCsv) {
+      setExportHint(t('export_csv_plan_required'))
+      return
+    }
+    setExportHint(null)
     const header = [t('csv.question'), t('csv.option'), t('csv.votes'), t('csv.percent')]
     const body: string[][] = []
     for (const q of questions) {
@@ -335,22 +345,33 @@ export default function Results() {
         <SimilarSessionsResultsPanel sessionId={session.id} />
       )}
 
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={handleExport}
-          disabled={questions.length === 0 || totalVotes === 0}
-          className="inline-flex items-center rounded-lg border border-pulse-300 dark:border-[#2A3858] text-pulse-700 dark:text-[#A8B3CC] hover:border-teal-500 hover:text-teal-700 dark:hover:border-teal-600 dark:hover:text-teal-400 px-4 py-2 font-medium disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 btn-motion"
-        >
-          {t('export_csv')}
-        </button>
-        <button
-          type="button"
-          onClick={() => void load()}
-          className="text-sm text-teal-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 rounded"
-        >
-          {t('refresh')}
-        </button>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={questions.length === 0 || totalVotes === 0}
+            title={!canExportCsv ? t('export_csv_plan_required') : undefined}
+            className="inline-flex items-center rounded-lg border border-pulse-300 dark:border-[#2A3858] text-pulse-700 dark:text-[#A8B3CC] hover:border-teal-500 hover:text-teal-700 dark:hover:border-teal-600 dark:hover:text-teal-400 px-4 py-2 font-medium disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 btn-motion"
+          >
+            {t('export_csv')}
+          </button>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="text-sm text-teal-600 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 rounded"
+          >
+            {t('refresh')}
+          </button>
+        </div>
+        {exportHint && (
+          <p role="status" className="text-sm text-pulse-600 dark:text-[#A8B3CC]">
+            {exportHint}{' '}
+            <Link to="/pricing" className="text-teal-600 dark:text-teal-400 hover:underline">
+              {t('export_csv_upgrade')}
+            </Link>
+          </p>
+        )}
       </div>
       </div>{/* end animate-page-enter */}
     </MainLayout>

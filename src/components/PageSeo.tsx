@@ -74,15 +74,12 @@ export default function PageSeo({
       upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image' }, resolvedOgImage)
     }
 
-    document.querySelectorAll('script[data-qesto-jsonld="true"]').forEach((node) => node.remove())
-    const jsonLdEntries = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []
-    jsonLdEntries.forEach((entry) => {
-      const script = document.createElement('script')
-      script.type = 'application/ld+json'
-      script.setAttribute('data-qesto-jsonld', 'true')
-      script.text = JSON.stringify(entry)
-      document.head.appendChild(script)
-    })
+    // Do not inject <script type="application/ld+json"> at runtime: CSP in
+    // public/_headers allows only the shell's hashed JSON-LD. Extra inline
+    // scripts are blocked and spam the console on every marketing page.
+    // The static shell graph (Organization / WebSite / SoftwareApplication)
+    // remains; per-route FAQ schema is reserved for a future nonce CSP.
+    void jsonLd
   }, [title, description, canonicalPath, ogImage, noindex, jsonLd])
 
   return null

@@ -1,4 +1,4 @@
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useEffect, useRef, lazy } from 'react'
 import { LazySuspense } from './ui/lazy-suspense'
 import { AuthProvider, useAuth } from './hooks/useAuth'
@@ -7,23 +7,24 @@ import { HelpChatProvider } from './hooks/useHelpChat'
 import { CookieConsentBanner } from './components/CookieConsentBanner'
 import ImpersonationBanner from './components/ImpersonationBanner'
 // Home is the `/` route — keep it eager so the landing LCP path never waits on a
-// chunk fetch. Every other page (and the authenticated-only help widget) is lazy so
-// it stays out of the critical entry chunk an anonymous visitor parses on first load.
+// chunk fetch. Critical post-auth destinations are also eager so React Router 7
+// startTransition navigations (wizard → launchpad, present → results, /join)
+// never leave the prior screen painted while a lazy chunk loads.
 import Home from './pages/Home'
+import Dashboard from './pages/Dashboard'
+import Launchpad from './pages/Launchpad'
+import Present from './pages/Present'
+import Results from './pages/Results'
+import JoinPage from './pages/JoinPage'
 import MfaStepUpPrompt from './components/auth/MfaStepUpPrompt'
 
-// Core app + auth/entry pages — lazy so they load on navigation, not on `/`.
+// Remaining pages stay lazy so they stay out of the critical entry chunk.
 const Login = lazy(() => import('./pages/Login'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
-const Dashboard = lazy(() => import('./pages/Dashboard'))
 const AccountSettings = lazy(() => import('./pages/AccountSettings'))
 const SessionConfig = lazy(() => import('./pages/SessionConfig'))
-const Launchpad = lazy(() => import('./pages/Launchpad'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const MarketingDashboard = lazy(() => import('./pages/MarketingDashboard'))
-const Present = lazy(() => import('./pages/Present'))
-const JoinPage = lazy(() => import('./pages/JoinPage'))
-const Results = lazy(() => import('./pages/Results'))
 const TeamSettings = lazy(() => import('./pages/TeamSettings'))
 const TeamInvite = lazy(() => import('./pages/TeamInvite'))
 const ConnectJoinPage = lazy(() => import('./pages/ConnectJoinPage'))
@@ -187,12 +188,12 @@ export default function App() {
         <Route path="/compare" element={<LazySuspense pending={<LazyRoutePending />}><CompareHubPage /></LazySuspense>} />
         <Route path="/vs/:slug" element={<LazySuspense pending={<LazyRoutePending />}><VsCompetitorPage /></LazySuspense>} />
 
-        <Route path="/dashboard" element={<LazySuspense pending={<LazyRoutePending />}><Dashboard /></LazySuspense>} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/settings" element={<LazySuspense pending={<LazyRoutePending />}><AccountSettings /></LazySuspense>} />
         <Route path="/admin" element={<LazySuspense pending={<LazyRoutePending />}><AdminDashboard /></LazySuspense>} />
         <Route path="/marketing" element={<LazySuspense pending={<LazyRoutePending />}><MarketingDashboard /></LazySuspense>} />
         <Route path="/sessions/:id" element={<LazySuspense pending={<LazyRoutePending />}><SessionConfig /></LazySuspense>} />
-        <Route path="/sessions/:id/launchpad" element={<LazySuspense pending={<LazyRoutePending />}><Launchpad /></LazySuspense>} />
+        <Route path="/sessions/:id/launchpad" element={<Launchpad />} />
         <Route
           path="/sessions/:id/zoom-embed"
           element={
@@ -201,7 +202,7 @@ export default function App() {
             </LazySuspense>
           }
         />
-        <Route path="/sessions/:id/present" element={<LazySuspense pending={<LazyRoutePending />}><Present /></LazySuspense>} />
+        <Route path="/sessions/:id/present" element={<Present />} />
         <Route
           path="/sessions/:id/remote"
           element={
@@ -210,9 +211,9 @@ export default function App() {
             </LazySuspense>
           }
         />
-        <Route path="/sessions/:id/results" element={<LazySuspense pending={<LazyRoutePending />}><Results /></LazySuspense>} />
-        <Route path="/join" element={<LazySuspense pending={<LazyRoutePending />}><JoinPage /></LazySuspense>} />
-        <Route path="/j/:code" element={<LazySuspense pending={<LazyRoutePending />}><JoinPage /></LazySuspense>} />
+        <Route path="/sessions/:id/results" element={<Results />} />
+        <Route path="/join" element={<JoinPage />} />
+        <Route path="/j/:code" element={<JoinPage />} />
         <Route path="/display/:code" element={<LazySuspense pending={<LazyRoutePending />}><Display /></LazySuspense>} />
         {/* TOWNHALL (ADR-0044) — moderated anonymous Q&A */}
         <Route path="/sessions/:id/townhall" element={<LazySuspense pending={<LazyRoutePending />}><TownhallPresent /></LazySuspense>} />
@@ -230,6 +231,8 @@ export default function App() {
         <Route path="/d/:code" element={<LazySuspense pending={<LazyRoutePending />}><DeliberateJoin /></LazySuspense>} />
         {/* STAGE (ADR-0048) — multi-track event agenda */}
         <Route path="/e/:code" element={<LazySuspense pending={<LazyRoutePending />}><EventAgendaJoin /></LazySuspense>} />
+        {/* Bare /teams is not a page — redirect to the dashboard Teams section. */}
+        <Route path="/teams" element={<Navigate to="/dashboard#section-teams" replace />} />
         <Route
           path="/teams/:teamId/workspaces/:wsId/event"
           element={<LazySuspense pending={<LazyRoutePending />}><EventAgendaOrganizer /></LazySuspense>}

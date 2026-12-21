@@ -22,13 +22,13 @@ import { ESLint } from 'eslint'
 // when it reaches 0).
 //
 // The react-hooks entries are the ones worth burning down first: they are
-// genuine runtime-correctness bugs, not style. In particular
-// `rules-of-hooks` (conditional useMemo in src/pages/Dashboard.tsx) can break
-// on re-render, and `refs`/`purity` flag reads during render in
-// src/hooks/useLiveSession.ts and useInsights.ts — the live WebSocket path.
+// genuine runtime-correctness bugs, not style. `refs`/`purity` flag reads
+// during render in src/hooks/useLiveSession.ts and useInsights.ts — the live
+// WebSocket path. `rules-of-hooks` was ratcheted to 0 after hoisting the
+// conditional useMemos in src/pages/Dashboard.tsx (#1056).
 const BASELINE = {
   'react-hooks/set-state-in-effect': 59,
-  'no-useless-assignment': 15,
+  'no-useless-assignment': 14,
   '@typescript-eslint/no-unused-vars': 12,
   'no-control-regex': 6,
   'react-hooks/refs': 5,
@@ -39,7 +39,6 @@ const BASELINE = {
   'no-undef': 4,
   'prefer-const': 3,
   'react-hooks/immutability': 3,
-  'react-hooks/rules-of-hooks': 2,
   'no-irregular-whitespace': 2,
   '@typescript-eslint/no-unsafe-function-type': 1,
   '@typescript-eslint/no-this-alias': 1,

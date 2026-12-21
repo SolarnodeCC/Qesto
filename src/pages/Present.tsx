@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router-dom'
 import QRCode from 'react-qr-code'
 import { Lock, Pause, Sparkles, Users } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { useQuotaUsage } from '../hooks/useQuotaUsage'
 import { useLiveSession, type LivePollOption } from '../hooks/useLiveSession'
 import { useT } from '../i18n'
 import { CopilotPanel } from '../components/CopilotPanel'
@@ -28,6 +29,9 @@ export default function Present() {
   const t = useT('present')
   const { id } = useParams<{ id: string }>()
   const presenterToken = getAuthToken()
+  const userId = auth.status === 'authenticated' ? auth.user.id : undefined
+  const { data: quotaData } = useQuotaUsage(userId)
+  const canExportCsv = quotaData?.quotas.features_unlocked.resultsExport === true
 
   // ── Captions state (FE-CAPTIONS-OVERLAY-01) ─────────────────────────────
   const [captionsState, captionsDispatch] = useReducer(captionsReducer, CAPTIONS_INITIAL)
@@ -239,6 +243,7 @@ export default function Present() {
         onCaptionLocaleChange={handleCaptionLocaleChange}
         reactionsParticles={reactionsState.particles}
         reactionsTotal={reactionsState.total}
+        canExportCsv={canExportCsv}
       />
     </CanvasThemeProvider>
   )
@@ -290,6 +295,7 @@ interface PresentInnerProps {
   onCaptionLocaleChange: (locale: CaptionLocale) => void
   reactionsParticles: import('../hooks/useReactions').ReactionParticle[]
   reactionsTotal: number
+  canExportCsv: boolean
 }
 
 function PresentInner({
@@ -335,6 +341,7 @@ function PresentInner({
   onCaptionLocaleChange,
   reactionsParticles,
   reactionsTotal,
+  canExportCsv,
 }: PresentInnerProps) {
   const t = useT('present')
   const { theme } = useCanvasTheme()
@@ -621,7 +628,7 @@ function PresentInner({
               }}
             >
               <Sparkles size={16} aria-hidden="true" />
-              AI recap at session close · Workers AI on Cloudflare
+              Results available when you close · Workers AI on Cloudflare
             </div>
             {anonymityLabel && (
               <div className="flex items-center gap-2 font-medium" style={{ color: 'var(--canvas-text-muted)' }}>
@@ -654,6 +661,7 @@ function PresentInner({
         timerInput={timerInput}
         timer={timer}
         copied={copied}
+        canExportCsv={canExportCsv}
         onBack={onBack}
         onAdvance={onAdvance}
         onClose={onClose}

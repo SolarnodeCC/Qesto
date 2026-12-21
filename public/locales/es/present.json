@@ -124,6 +124,7 @@
   "ctrl.displayLinkTitle": "Copiar la URL de pantalla para insertarla en PowerPoint",
   "ctrl.exportCsv": "Exportar CSV",
   "ctrl.exportCsvDisabledTitle": "La exportación a CSV está disponible una vez cerrada la sesión.",
+  "ctrl.exportCsvPlanTitle": "La exportación CSV requiere Signal o Chorus. Mejora el plan en Ajustes → Facturación.",
   "ctrl.dashboard": "Panel",
   "connection.connecting": "Conectando…",
   "connection.reconnecting": "Reconectando…",

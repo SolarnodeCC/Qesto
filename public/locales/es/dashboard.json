@@ -70,6 +70,7 @@
   "noSessionsYet": "Aún no tienes sesiones",
   "postSessionReview": "Revisión posterior a la sesión",
   "exportExcel": "Exportar Excel/CSV",
+  "exportCsvPlanRequired": "La exportación CSV requiere Signal o Chorus. Abre Ajustes → Facturación para mejorar el plan.",
   "duplicate": "Duplicar",
   "duplicating": "Duplicando…",
   "duplicateTitleModal": {

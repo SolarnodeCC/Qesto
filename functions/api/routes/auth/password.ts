@@ -94,15 +94,34 @@ export function registerPasswordAuthRoutes(app: AuthApp): void {
       const userId = ulid()
       const now = Date.now()
 
-      await c.env.DB.prepare(
-        `INSERT INTO users (id, email, display_name, created_at, last_login_at, plan)
-         VALUES (?1, ?2, ?3, ?4, ?5, 'free')`,
-      )
-        .bind(userId, normalEmail, name ?? null, now, now)
-        .run()
-
+      // Hash BEFORE any persistence. PBKDF2 at 600k iters is the expensive step;
+      // doing it first means a CPU abort leaves no orphan D1 row (email_taken on
+      // retry + invalid_credentials on login).
       const passwordHash = await hashPassword(password)
-      await writeKvJson(c.env.USERS_KV, pwdKey(userId), { hash: passwordHash })
+
+      try {
+        await c.env.DB.prepare(
+          `INSERT INTO users (id, email, display_name, created_at, last_login_at, plan)
+           VALUES (?1, ?2, ?3, ?4, ?5, 'free')`,
+        )
+          .bind(userId, normalEmail, name ?? null, now, now)
+          .run()
+      } catch (insertErr) {
+        // Unique-email race: another request inserted between our SELECT and INSERT.
+        const msg = insertErr instanceof Error ? insertErr.message : String(insertErr)
+        if (/UNIQUE|constraint|already exists/i.test(msg)) {
+          return errorResponse(c, 409, 'email_taken', 'Email already registered')
+        }
+        throw insertErr
+      }
+
+      try {
+        await writeKvJson(c.env.USERS_KV, pwdKey(userId), { hash: passwordHash })
+      } catch (kvErr) {
+        // Compensating delete — never leave a user row without a password hash.
+        await c.env.DB.prepare(`DELETE FROM users WHERE id = ?1`).bind(userId).run().catch(() => undefined)
+        throw kvErr
+      }
 
       try {
         await ensurePersonalTeam(c.env.TEAMS_KV, c.env.DB, userId, normalEmail)
