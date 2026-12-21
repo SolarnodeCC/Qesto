@@ -22,7 +22,8 @@ test.describe('Session lifecycle coverage', () => {
     await page.goto(`/sessions/${session.id}/launchpad`)
     await expect(page).toHaveURL(new RegExp(`/sessions/${session.id}/launchpad(?:\\?.*)?$`))
     await expect(page.getByRole('button', { name: /open lobby/i })).toBeVisible({ timeout: 15_000 })
-    await expect(page.locator(`#session-title-${session.id}`)).toHaveValue(session.title)
+    // Launchpad renders the title as an <h1> (click-to-edit), not an input (#1074).
+    await expect(page.getByRole('heading', { level: 1, name: session.title })).toBeVisible()
   })
 
   test('live and closed state routes resolve correctly', async ({ page }) => {
