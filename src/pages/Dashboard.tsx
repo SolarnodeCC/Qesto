@@ -74,8 +74,8 @@ export default function Dashboard() {
         const qestoBody = await api<{ templates: Template[] }>('/api/templates')
         const customerBody = await api<{ templates: Template[] }>('/api/templates/mine')
         if (cancelled) return
-        const qestoTemplates = qestoBody.ok ? qestoBody.data.templates : []
-        const customerTemplates = customerBody.ok ? customerBody.data.templates : []
+        const qestoTemplates = qestoBody.ok && Array.isArray(qestoBody.data.templates) ? qestoBody.data.templates : []
+        const customerTemplates = customerBody.ok && Array.isArray(customerBody.data.templates) ? customerBody.data.templates : []
         setTemplates([...customerTemplates, ...qestoTemplates])
       } catch {
         if (!cancelled) setTemplates([])
@@ -89,7 +89,9 @@ export default function Dashboard() {
 
   useEffect(() => {
     void api<{ teams: DashboardTeam[] }>('/api/teams')
-      .then((res) => { if (res.ok) setTeams(res.data.teams) })
+      .then((res) => {
+        if (res.ok) setTeams(Array.isArray(res.data.teams) ? res.data.teams : [])
+      })
       .finally(() => setTeamsLoading(false))
   }, [])
 
@@ -155,6 +157,52 @@ export default function Dashboard() {
     return () => observer.disconnect()
   }, [])
 
+  // Hooks must stay above auth early-returns — otherwise a loading→authenticated
+  // transition changes the hook count and throws (#1056 Rules of Hooks).
+  const wizardInitialTemplate = useMemo(
+    () =>
+      activeTemplate
+        ? { id: activeTemplate.id, name: activeTemplate.name, description: activeTemplate.description, questions: activeTemplate.questions }
+        : null,
+    [activeTemplate],
+  )
+
+  const recentSessions: SessionSummary[] =
+    state.status === 'ready'
+      ? [...state.sessions].sort((a, b) => (b.created_at ?? 0) - (a.created_at ?? 0)).slice(0, 4)
+      : []
+
+  // ── Dashboard metric computations ────────────────────────────────────────
+  const metrics = useMemo(() => {
+    if (state.status !== 'ready') return null
+    const sessions = state.sessions
+    const activeSessions = sessions.filter((s) => s.status === 'live').length
+    const completedSessions = sessions.filter(
+      (s) => s.status === 'closed' || s.status === 'archived',
+    ).length
+    // Audit 2026-07-14 M-5: this ratio was previously labeled "Response rate",
+    // which it is not — it is the share of launched sessions that have closed.
+    const nonDraft = sessions.filter((s) => s.status !== 'draft').length
+    const completionRate = nonDraft > 0
+      ? `${Math.round((completedSessions / nonDraft) * 100)}%`
+      : '—'
+    return { activeSessions, completedSessions, completionRate }
+  }, [state])
+
+  const filteredSessions: SessionSummary[] =
+    state.status === 'ready'
+      ? (() => {
+          const q = search.trim().toLowerCase()
+          return state.sessions.filter((s) => {
+            if (statusFilter === 'live' && s.status !== 'live') return false
+            if (statusFilter === 'draft' && s.status !== 'draft') return false
+            if (statusFilter === 'closed' && s.status !== 'closed' && s.status !== 'archived') return false
+            if (!q) return true
+            return (s.title ?? '').toLowerCase().includes(q) || (s.code ?? '').toLowerCase().includes(q)
+          })
+        })()
+      : []
+
   if (auth.status === 'loading') {
     return (
       <div className="flex h-screen items-center justify-center bg-[var(--color-bg)]">
@@ -209,50 +257,6 @@ export default function Dashboard() {
   const customerTemplates = templates.filter((tmpl) => tmpl.type === 'customer')
   const qestoTemplates = templates.filter((tmpl) => tmpl.type !== 'customer')
   const qestoTopics = Array.from(new Set(qestoTemplates.map((tmpl) => tmpl.topic || tmpl.category)))
-
-  const wizardInitialTemplate = useMemo(
-    () =>
-      activeTemplate
-        ? { id: activeTemplate.id, name: activeTemplate.name, description: activeTemplate.description, questions: activeTemplate.questions }
-        : null,
-    [activeTemplate],
-  )
-
-  const recentSessions: SessionSummary[] =
-    state.status === 'ready'
-      ? [...state.sessions].sort((a, b) => (b.created_at ?? 0) - (a.created_at ?? 0)).slice(0, 4)
-      : []
-
-  // ── Dashboard metric computations ────────────────────────────────────────
-  const metrics = useMemo(() => {
-    if (state.status !== 'ready') return null
-    const sessions = state.sessions
-    const activeSessions = sessions.filter((s) => s.status === 'live').length
-    const completedSessions = sessions.filter(
-      (s) => s.status === 'closed' || s.status === 'archived',
-    ).length
-    // Audit 2026-07-14 M-5: this ratio was previously labeled "Response rate",
-    // which it is not — it is the share of launched sessions that have closed.
-    const nonDraft = sessions.filter((s) => s.status !== 'draft').length
-    const completionRate = nonDraft > 0
-      ? `${Math.round((completedSessions / nonDraft) * 100)}%`
-      : '—'
-    return { activeSessions, completedSessions, completionRate }
-  }, [state])
-
-  const filteredSessions: SessionSummary[] =
-    state.status === 'ready'
-      ? (() => {
-          const q = search.trim().toLowerCase()
-          return state.sessions.filter((s) => {
-            if (statusFilter === 'live' && s.status !== 'live') return false
-            if (statusFilter === 'draft' && s.status !== 'draft') return false
-            if (statusFilter === 'closed' && s.status !== 'closed' && s.status !== 'archived') return false
-            if (!q) return true
-            return (s.title ?? '').toLowerCase().includes(q) || (s.code ?? '').toLowerCase().includes(q)
-          })
-        })()
-      : []
 
   function handleUseTemplate() {
     if (!modal.template) return
