@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest'
 describe('Sprint 26/27 LIVE energizer contract', () => {
   it('keeps presenter activation and participant answers on the v1 WebSocket path', () => {
     const hook = readFileSync('src/hooks/useLiveSession.ts', 'utf8')
-    const present = readFileSync('src/pages/Present.tsx', 'utf8')
+    const present =
+      readFileSync('src/pages/Present.tsx', 'utf8') +
+      readFileSync('src/pages/present/PresentInner.tsx', 'utf8')
     const join = readFileSync('src/pages/JoinPage.tsx', 'utf8')
 
     expect(hook).toContain("type: 'energizer_activate'")

@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 
 const teamSettingsSource = readFileSync('src/pages/TeamSettings.tsx', 'utf8')
 const adminAnalyticsSource = readFileSync('src/components/admin/AdminAnalyticsTab.tsx', 'utf8')
-const realtimeSource = readFileSync('functions/api/realtime.ts', 'utf8')
+const realtimeSource =
+  readFileSync('functions/api/realtime.ts', 'utf8') +
+  readFileSync('functions/api/realtime-types.ts', 'utf8') +
+  readFileSync('functions/api/realtime-messages.ts', 'utf8')
 const sessionRoomSource = readFileSync('functions/api/SessionRoom.ts', 'utf8')
 const sprint24Spec = readFileSync('knowledge-base/product/planning/sprints/SPRINT24_IMPLEMENTATION_SPEC.md', 'utf8')
 const adr0005 = readFileSync('knowledge-base/adr/ADR-0005-do-protocol-versioning.md', 'utf8')
