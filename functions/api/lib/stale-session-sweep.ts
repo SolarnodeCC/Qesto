@@ -38,8 +38,8 @@ export async function closeStaleSessions(env: Env, nowMs = Date.now()): Promise<
       let votes: CloseVoteRow[] = []
       let questionId: string | null = null
       if (typeof env.SESSION_ROOM?.idFromName === 'function') {
-        const stub = env.SESSION_ROOM.get(env.SESSION_ROOM.idFromName(row.id))
-        const res = await stub.fetch('https://do.internal/close', { method: 'POST' })
+        const room = env.SESSION_ROOM.get(env.SESSION_ROOM.idFromName(row.id))
+        const res = await room.fetch('https://do.internal/close', { method: 'POST' })
         if (res.ok) {
           const body = (await res.json().catch(() => null)) as { ok?: boolean; data?: { votes?: CloseVoteRow[]; questionId?: string | null } } | null
           // An unreadable success body may still hold buffered votes: retry on

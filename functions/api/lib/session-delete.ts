@@ -123,8 +123,8 @@ export async function purgeLiveSessionState(
   }
   if (typeof env.SESSION_ROOM?.idFromName === 'function') {
     try {
-      const stub = env.SESSION_ROOM.get(env.SESSION_ROOM.idFromName(sessionId))
-      await stub.fetch('https://do.internal/purge', { method: 'POST' })
+      const room = env.SESSION_ROOM.get(env.SESSION_ROOM.idFromName(sessionId))
+      await room.fetch('https://do.internal/purge', { method: 'POST' })
     } catch (err) {
       logBestEffort(err, { traceId: 'session-delete', route: 'session-delete.purge', operation: 'do.purge', reason: 'do_purge_failed', sessionId })
     }
