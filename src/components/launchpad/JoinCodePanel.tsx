@@ -104,13 +104,15 @@ export default function JoinCodePanel({
           </span>
         </button>
 
-        <p
-          role="status"
-          aria-live="polite"
-          className={`text-xs font-semibold text-teal-600 dark:text-teal-400 h-4 transition-opacity ${codeCopied ? 'opacity-100' : 'opacity-0'}`}
-        >
-          {t('join_code_copied_toast')}
-        </p>
+        {codeCopied && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="text-xs font-semibold text-teal-600 dark:text-teal-400 h-4"
+          >
+            {t('join_code_copied_toast')}
+          </p>
+        )}
 
         <div
           aria-label={t('qr_aria_label')}

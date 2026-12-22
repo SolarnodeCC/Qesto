@@ -411,7 +411,7 @@ export default function AccountSettings() {
                 <li key={team.id} className="flex items-center justify-between gap-4 px-3 py-3">
                   <div>
                     <p className="font-medium text-pulse-800 dark:text-[#F0F2F8]">{team.name}</p>
-                    <p className="text-xs text-pulse-500 dark:text-[#8A96B0] capitalize">{team.plan} plan</p>
+                    <p className="text-xs text-pulse-500 dark:text-[#8A96B0]">{planBrandName(team.plan)}</p>
                   </div>
                   <Link
                     to={`/teams/${team.id}/settings`}

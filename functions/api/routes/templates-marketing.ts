@@ -17,6 +17,10 @@ import {
   storeTemplate,
   setTemplatePublished,
 } from '../lib/templates-kv'
+import {
+  filterBuiltinGalleryTemplates,
+  getBuiltinGalleryTemplate,
+} from '../lib/builtin-gallery-templates'
 import { Industry, Theme, Lang, TemplateRecord } from '../lib/template-schemas'
 import type { TemplateQuestion } from '../lib/template-schemas'
 import type { Env } from '../types'
@@ -108,6 +112,19 @@ export function mountMarketingTemplateRoutes(parent: Hono<{ Bindings: Env; Varia
         limit,
         offset,
       })
+      // #1081: when the marketing catalog is empty, fall back to curated
+      // built-ins (same seeds as GET /api/templates) so the public gallery
+      // and sitemap never show zero templates.
+      if (total === 0) {
+        const fallback = filterBuiltinGalleryTemplates({
+          ...(industry ? { industry } : {}),
+          ...(theme ? { theme } : {}),
+          ...(langFilter.success ? { lang: langFilter.data } : {}),
+          limit,
+          offset,
+        })
+        return c.json({ ok: true, data: { templates: fallback.templates, total: fallback.total, limit, offset } })
+      }
       return c.json({ ok: true, data: { templates, total, limit, offset } })
     } catch (err) {
       logEvent({ event: 'api.templates.list.error', error: err instanceof Error ? err.message : String(err) })
@@ -123,10 +140,13 @@ export function mountMarketingTemplateRoutes(parent: Hono<{ Bindings: Env; Varia
     const templateId = c.req.param('id')
     try {
       const template = await getTemplate(c.env.DB, kv, templateId)
-      if (!template || template.isDiscarded || !template.isPublic) {
-        return c.json({ error: 'Template not found' }, 404)
+      if (template && !template.isDiscarded && template.isPublic) {
+        return c.json({ ok: true, data: template })
       }
-      return c.json({ ok: true, data: template })
+      // #1081: allow detail for built-in fallback ids when marketing KV has no row.
+      const builtin = getBuiltinGalleryTemplate(templateId)
+      if (builtin) return c.json({ ok: true, data: builtin })
+      return c.json({ error: 'Template not found' }, 404)
     } catch (err) {
       logEvent({ event: 'api.templates.get.error', templateId, error: err instanceof Error ? err.message : String(err) })
       return c.json({ error: 'Failed to fetch template' }, 500)
@@ -184,7 +204,10 @@ export function mountMarketingTemplateRoutes(parent: Hono<{ Bindings: Env; Varia
     }
 
     try {
-      const template = await getTemplate(c.env.DB, kv, templateId)
+      let template = await getTemplate(c.env.DB, kv, templateId)
+      if (!template || template.isDiscarded || !template.isPublic) {
+        template = getBuiltinGalleryTemplate(templateId)
+      }
       if (!template || template.isDiscarded || !template.isPublic) {
         return c.json({ error: 'Template not found' }, 404)
       }

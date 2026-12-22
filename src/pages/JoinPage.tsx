@@ -205,8 +205,11 @@ function Voter({ sessionId, title }: { sessionId: string; title: string }) {
   const t = useT('join')
   const [myVotes, setMyVotes] = useState<string[]>([])
   const questionKind = state.question?.kind ?? 'poll'
-  const isMultiVote = questionKind === 'multi_select' || questionKind === 'upvote'
-  const hasVoted = !isMultiVote && myVotes.length > 0
+  // Upvote stays incremental (each click is a vote). Multi-select uses an
+  // explicit Submit (#1084) so it shares the same hasVoted confirmation path
+  // as poll/open once the voter confirms.
+  const isIncrementalMultiVote = questionKind === 'upvote'
+  const hasVoted = !isIncrementalMultiVote && myVotes.length > 0
 
   // Energizers arrive over the WebSocket only (`state.energizer`) — the REST
   // polling plane was auth-gated and 401'd for anonymous participants

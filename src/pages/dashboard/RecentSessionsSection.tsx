@@ -209,7 +209,7 @@ export function RecentSessionsSection({
               }}
               className="text-[13px] font-medium text-teal-700 dark:text-teal-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded"
             >
-              View all
+              {t('viewAll')}
             </Link>
           </div>
 
@@ -240,11 +240,16 @@ export function RecentSessionsSection({
                           to={link}
                           className="block text-[15px] font-semibold text-pulse-900 dark:text-[var(--text-primary)] truncate hover:text-teal-700 dark:hover:text-teal-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded"
                         >
-                          {s.title?.trim() || 'Untitled session'}
+                          {s.title?.trim() || t('untitledSession')}
                         </Link>
                         <div className="flex items-center gap-3 mt-0.5 text-[12px] text-pulse-500 dark:text-[var(--text-muted)]">
                           <time dateTime={sessionDateTimeAttr(s.created_at)}>
-                            {relativeSessionTime(s.created_at)}
+                            {relativeSessionTime(s.created_at, {
+                              justNow: t('justNow'),
+                              minutesAgo: (n) => t('minutesAgo', { count: n }),
+                              hoursAgo: (n) => t('hoursAgo', { count: n }),
+                              daysAgo: (n) => t('daysAgo', { count: n }),
+                            })}
                           </time>
                           {s.code && (
                             <>
@@ -264,7 +269,7 @@ export function RecentSessionsSection({
                           to={`/sessions/${s.id}/results`}
                           className="flex items-center gap-1 text-[13px] font-medium text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded shrink-0"
                         >
-                          Results
+                          {t('results')}
                         </Link>
                       )}
                     </li>

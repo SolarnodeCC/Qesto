@@ -132,5 +132,7 @@
   "connection.failed": "Verbinding verloren",
   "anonymity_full": "Volledige anonimiteit",
   "anonymity_partial": "Gedeeltelijke anonimiteit",
-  "anonymity_zero_knowledge": "Zero-knowledge-anonimiteit"
+  "anonymity_zero_knowledge": "Zero-knowledge-anonimiteit",
+  "resultsAvailableWhenClosed": "Resultaten beschikbaar na afsluiten",
+  "progressAria": "Vraag {{current}} van {{total}}"
 }

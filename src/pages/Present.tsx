@@ -64,6 +64,8 @@ export default function Present() {
   )
   const [closing, setClosing] = useState(false)
   const [closeError, setCloseError] = useState<string | null>(null)
+  /** Optimistic closed flag — WS session_closed may lag the REST /close (#1083). */
+  const [locallyClosed, setLocallyClosed] = useState(false)
   const { copied, copy: copyDisplayLink } = useCopyToClipboard()
 
   // ── Presenter controls (local state) ─────────────────────────────────────
@@ -75,7 +77,7 @@ export default function Present() {
   const [timerInput, setTimerInput] = useState('2')
   const timer = useSoftTimer()
 
-  const isClosed = state.session?.status === 'closed'
+  const isClosed = locallyClosed || state.session?.status === 'closed'
   const isLive = state.connection === 'open' && !isClosed
 
   // Keep localPaused in sync with server state
@@ -138,7 +140,12 @@ export default function Present() {
       method: 'POST',
     })
     setClosing(false)
-    if (!res.ok) setCloseError(res.error.message)
+    if (!res.ok) {
+      setCloseError(res.error.message)
+      return
+    }
+    // #1083: flip closed immediately so Pause/Next disable without waiting on WS.
+    setLocallyClosed(true)
   }
 
   function handleTogglePause() {
@@ -624,16 +631,49 @@ function PresentInner({
             className="absolute bottom-[36px] left-[64px] right-[64px] flex justify-between items-center pt-8 z-10 text-[18px] pointer-events-none"
             style={{ borderTop: '1px solid var(--canvas-border)', color: 'var(--canvas-text-muted)' }}
           >
-            <div
-              className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full text-[16px] font-semibold"
-              style={{
-                background: 'color-mix(in srgb, var(--canvas-accent) 10%, transparent)',
-                color: 'var(--canvas-accent)',
-                border: '1px solid color-mix(in srgb, var(--canvas-accent) 30%, transparent)',
-              }}
-            >
-              <Sparkles size={16} aria-hidden="true" />
-              Results available when you close
+            <div className="flex items-center gap-4">
+              <div
+                className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full text-[16px] font-semibold"
+                style={{
+                  background: 'color-mix(in srgb, var(--canvas-accent) 10%, transparent)',
+                  color: 'var(--canvas-accent)',
+                  border: '1px solid color-mix(in srgb, var(--canvas-accent) 30%, transparent)',
+                }}
+              >
+                <Sparkles size={16} aria-hidden="true" />
+                {isClosed ? t('resultsReady') : t('resultsAvailableWhenClosed')}
+              </div>
+              {/* #1083: accurate progress for any question count (no 4-dot cap). */}
+              {state.questionTotal > 0 && (
+                <div
+                  className="inline-flex items-center gap-2 text-[16px] font-semibold tabular-nums"
+                  style={{ color: 'var(--canvas-text-muted)' }}
+                  aria-label={t('progressAria', {
+                    current: String(Math.min(state.questionIndex + 1, state.questionTotal)),
+                    total: String(state.questionTotal),
+                  })}
+                >
+                  {state.questionTotal <= 12 ? (
+                    <span className="inline-flex items-center gap-1.5" aria-hidden="true">
+                      {Array.from({ length: state.questionTotal }, (_, i) => (
+                        <span
+                          key={i}
+                          className="inline-block w-2.5 h-2.5 rounded-full"
+                          style={{
+                            background:
+                              i <= state.questionIndex
+                                ? 'var(--canvas-accent)'
+                                : 'color-mix(in srgb, var(--canvas-text-muted) 35%, transparent)',
+                          }}
+                        />
+                      ))}
+                    </span>
+                  ) : null}
+                  <span>
+                    {Math.min(state.questionIndex + 1, state.questionTotal)} / {state.questionTotal}
+                  </span>
+                </div>
+              )}
             </div>
             {anonymityLabel && (
               <div className="flex items-center gap-2 font-medium" style={{ color: 'var(--canvas-text-muted)' }}>

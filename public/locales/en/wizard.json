@@ -191,5 +191,7 @@
       "energizer": "Energizer",
       "edit": "Edit"
     }
-  }
+  },
+  "kindLocked": "Requires upgrade",
+  "kindLockedHint": "Available on Signal and up"
 }

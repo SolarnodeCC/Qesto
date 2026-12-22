@@ -88,7 +88,7 @@ function RoadmapStrip({ items }: { items: string[] }) {
 }
 
 export default function Pricing() {
-  const { plans, promo } = usePlanCatalog()
+  const { plans, promo, billingEnabled } = usePlanCatalog()
   const free = plans.find((p) => p.id === 'free')
   const starter = plans.find((p) => p.id === 'starter')
   const team = plans.find((p) => p.id === 'team')
@@ -249,7 +249,7 @@ export default function Pricing() {
                   starter?.features.semanticSearch
                     ? 'Semantic decision search — find past sessions by meaning, not just keywords'
                     : 'Decision search (Signal and up)',
-                  'Stripe-billed, cancel anytime',
+                  billingEnabled === false ? 'Cancel anytime' : 'Stripe-billed, cancel anytime',
                 ].map((f) => (
                   <li key={f} className="flex items-start gap-2.5">
                     <span className="text-teal-400 flex-shrink-0 mt-0.5">

@@ -26,20 +26,28 @@
 # effective policy was "anyone may frame" while the XFO line implied otherwise.
 # XFO is now omitted deliberately (it has no allowlist form) and frame-ancestors
 # carries an explicit list of the embedders these pages actually serve.
+# `! X-Frame-Options` detaches the DENY inherited from /* — Cloudflare Pages
+# merges headers additively unless a name is prefixed with `!` (#1080).
 /display/*
+  ! X-Frame-Options
   Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-RzOfzCAe9Chs+Mw6KRPOdwqublTnmvdawH6sHecYooU=' https://static.cloudflareinsights.com https://www.clarity.ms https://*.clarity.ms; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' wss: https://qesto.cc https://cloudflareinsights.com https://*.clarity.ms https://c.bing.com; img-src 'self' data: https://*.clarity.ms https://c.bing.com; frame-ancestors 'self' https://*.officeapps.live.com https://*.office.com https://docs.google.com https://*.canva.com; upgrade-insecure-requests
 
 # Service worker must never be pinned by the zone browser TTL — returning
 # clients need the updated worker (navigate bypass + cache bump) immediately
-# after a deploy (#1067).
+# after a deploy (#1067). Detach inherited Cache-Control before setting no-store
+# so s-maxage=60 from /* is not additive-merged (#1080).
 /sw.js
+  ! Cache-Control
   Cache-Control: no-cache, no-store, must-revalidate
 
 # Hashed assets are immutable — override Cache-Control from /* above.
 # Must come after /* so immutable caching wins over no-cache.
+# `! Cache-Control` prevents additive merge of s-maxage=60 (#1080).
 /assets/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 /chunks/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
 

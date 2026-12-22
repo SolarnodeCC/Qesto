@@ -1,9 +1,13 @@
-import { useEffect, useReducer, useRef } from 'react'
+import { useEffect, useMemo, useReducer, useRef } from 'react'
 import { X } from 'lucide-react'
 import { getLanguageHeader, useT } from '../i18n'
 import { SESSION_TITLE_MAX } from '../lib/session-title'
 import { api, getAuthToken } from '../api/client'
 import { apiUrl } from '../config/api'
+import { useAuth } from '../hooks/useAuth'
+import { useQuotaUsage } from '../hooks/useQuotaUsage'
+import type { QuestionKindUnlocks } from './QuestionEditor'
+import { GATED_QUESTION_FEATURES } from './QuestionEditor'
 import type { PollOption } from '@/types/session'
 import {
   newId,
@@ -45,6 +49,16 @@ export interface SessionWizardProps {
 
 export default function SessionWizard({ open, onClose, onSessionCreated, initialTemplate = null }: SessionWizardProps) {
   const t = useT('wizard')
+  const auth = useAuth()
+  const userId = auth.status === 'authenticated' ? auth.user.id : undefined
+  const { data: quotaData } = useQuotaUsage(userId)
+  const unlockedFeatures = useMemo<QuestionKindUnlocks | undefined>(() => {
+    const unlocked = quotaData?.quotas.features_unlocked
+    if (!unlocked) return undefined
+    return {
+      rankingQuestions: unlocked.rankingQuestions === true,
+    }
+  }, [quotaData])
   const [state, dispatch] = useReducer(wizardReducer, WIZARD_INITIAL)
 
   const {
@@ -82,7 +96,16 @@ export default function SessionWizard({ open, onClose, onSessionCreated, initial
 
   const step1Valid = title.trim().length > 0 && goal.trim().length > 0
   const activeQuestions = questions.filter((q) => !q.dismissed)
-  const step2Valid = step2Mode !== 'idle' && activeQuestions.length > 0 && activeQuestions.every(isQuestionValid)
+  const hasLockedQuestionKind = activeQuestions.some((q) => {
+    const feature = GATED_QUESTION_FEATURES[q.kind]
+    if (!feature || !unlockedFeatures) return false
+    return unlockedFeatures[feature] !== true
+  })
+  const step2Valid =
+    step2Mode !== 'idle' &&
+    activeQuestions.length > 0 &&
+    activeQuestions.every(isQuestionValid) &&
+    !hasLockedQuestionKind
 
   async function handleNextFromStep1() {
     if (!step1Valid) return
@@ -216,6 +239,10 @@ export default function SessionWizard({ open, onClose, onSessionCreated, initial
 
   async function handleLaunch() {
     if (!sessionId) return
+    if (hasLockedQuestionKind) {
+      dispatch({ type: 'SET_LAUNCH_ERROR', value: t('kindLockedHint') })
+      return
+    }
     const launchedId = sessionId
     dispatch({ type: 'SET_LAUNCHING', value: true })
     dispatch({ type: 'SET_LAUNCH_ERROR', value: null })
@@ -387,6 +414,7 @@ export default function SessionWizard({ open, onClose, onSessionCreated, initial
               error={error}
               title={title}
               goal={goal}
+              {...(unlockedFeatures ? { unlockedFeatures } : {})}
             />
           )}
           {step === 3 && (

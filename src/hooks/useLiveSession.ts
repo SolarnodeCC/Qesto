@@ -518,20 +518,32 @@ export function useLiveSession(sessionId: string | undefined, opts: Options = {}
     sendWsJson(wsRef.current, { v: LIVE_PROTOCOL_VERSION, type: 'request_state', data: {}, timestamp: Date.now() })
   }, [])
 
-  const sendAdvance = useCallback(() => {
-    sendWsJson(wsRef.current, { v: LIVE_PROTOCOL_VERSION, type: 'advance', data: {}, timestamp: Date.now() })
+  const sendAdvance = useCallback((): boolean => {
+    // #1083: surface silent WS failures so Present can request_state / reconnect
+    // instead of appearing to hang on "Next question".
+    const ok = sendWsJson(wsRef.current, { v: LIVE_PROTOCOL_VERSION, type: 'advance', data: {}, timestamp: Date.now() })
+    if (!ok) {
+      dispatch({ kind: 'error', code: 'ws_not_open', message: 'Connection lost — reconnecting…' })
+      sendWsJson(wsRef.current, { v: LIVE_PROTOCOL_VERSION, type: 'request_state', data: {}, timestamp: Date.now() })
+    }
+    return ok
   }, [])
 
-  const sendBack = useCallback(() => {
-    sendWsJson(wsRef.current, { v: LIVE_PROTOCOL_VERSION, type: 'back', data: {}, timestamp: Date.now() })
+  const sendBack = useCallback((): boolean => {
+    const ok = sendWsJson(wsRef.current, { v: LIVE_PROTOCOL_VERSION, type: 'back', data: {}, timestamp: Date.now() })
+    if (!ok) {
+      dispatch({ kind: 'error', code: 'ws_not_open', message: 'Connection lost — reconnecting…' })
+      sendWsJson(wsRef.current, { v: LIVE_PROTOCOL_VERSION, type: 'request_state', data: {}, timestamp: Date.now() })
+    }
+    return ok
   }, [])
 
-  const sendPause = useCallback(() => {
-    sendWsJson(wsRef.current, { v: LIVE_PROTOCOL_VERSION, type: 'pause', data: {}, timestamp: Date.now() })
+  const sendPause = useCallback((): boolean => {
+    return sendWsJson(wsRef.current, { v: LIVE_PROTOCOL_VERSION, type: 'pause', data: {}, timestamp: Date.now() })
   }, [])
 
-  const sendResume = useCallback(() => {
-    sendWsJson(wsRef.current, { v: LIVE_PROTOCOL_VERSION, type: 'resume', data: {}, timestamp: Date.now() })
+  const sendResume = useCallback((): boolean => {
+    return sendWsJson(wsRef.current, { v: LIVE_PROTOCOL_VERSION, type: 'resume', data: {}, timestamp: Date.now() })
   }, [])
 
   // COPILOT-06: presenter injects a copilot-drafted question into the live set.

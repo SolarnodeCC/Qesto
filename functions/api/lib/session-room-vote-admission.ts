@@ -199,8 +199,9 @@ export async function handleVote(
   })
 
   if (question.kind === 'open' && meta) {
-    // Best-effort sentiment — must not fail the vote path.
-    void maybeAnalyzeSentiment(self, meta, question.id, voters).catch((err) => {
+    // Best-effort sentiment — must not stall the vote/WS path (#1083).
+    // Schedule via DO waitUntil so AI I/O cannot block presenter advance.
+    const sentimentWork = maybeAnalyzeSentiment(self, meta, question.id, voters).catch((err) => {
       logBestEffort(err, {
         traceId: 'session-room',
         route: 'SessionRoom.handleVote',
@@ -211,6 +212,7 @@ export async function handleVote(
         reason: 'sentiment_analysis_non_blocking',
       })
     })
+    self.ctx.waitUntil(sentimentWork)
   }
 }
 

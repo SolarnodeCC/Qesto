@@ -57,5 +57,15 @@
   "status_energizing": "Opwarmen",
   "move_up": "Omhoog verplaatsen",
   "move_down": "Omlaag verplaatsen",
-  "energizers_load_error": "Energizers konden niet worden geladen. Vernieuw om het opnieuw te proberen."
+  "energizers_load_error": "Energizers konden niet worden geladen. Vernieuw om het opnieuw te proberen.",
+  "kind.poll": "Poll",
+  "kind.ranking": "Ranking",
+  "kind.open": "Open",
+  "kind.consent": "Toestemming",
+  "kind.multi_select": "Meerkeuze",
+  "kind.likert": "Likert",
+  "kind.upvote": "Upvote",
+  "kind.word_cloud": "Woordwolk",
+  "kind.slider": "Slider",
+  "kind.reaction": "Reactie"
 }

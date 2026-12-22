@@ -26,8 +26,18 @@ export function sessionDateTimeAttr(
   return d.toISOString()
 }
 
+export type RelativeTimeLabels = {
+  justNow: string
+  minutesAgo: (n: number) => string
+  hoursAgo: (n: number) => string
+  daysAgo: (n: number) => string
+}
+
 /** Relative label for recent-session lists; falls back to "—" for bad timestamps. */
-export function relativeSessionTime(ts: number | string | null | undefined): string {
+export function relativeSessionTime(
+  ts: number | string | null | undefined,
+  labels?: RelativeTimeLabels,
+): string {
   if (ts == null || ts === '') return '—'
   const d = new Date(ts)
   if (Number.isNaN(d.getTime())) return '—'
@@ -35,8 +45,8 @@ export function relativeSessionTime(ts: number | string | null | undefined): str
   const minutes = Math.floor(diff / 60000)
   const hours = Math.floor(diff / 3600000)
   const days = Math.floor(diff / 86400000)
-  if (days >= 1) return `${days}d ago`
-  if (hours >= 1) return `${hours}h ago`
-  if (minutes >= 1) return `${minutes}m ago`
-  return 'just now'
+  if (days >= 1) return labels ? labels.daysAgo(days) : `${days}d ago`
+  if (hours >= 1) return labels ? labels.hoursAgo(hours) : `${hours}h ago`
+  if (minutes >= 1) return labels ? labels.minutesAgo(minutes) : `${minutes}m ago`
+  return labels ? labels.justNow : 'just now'
 }

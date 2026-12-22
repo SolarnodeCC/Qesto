@@ -85,5 +85,7 @@
   "wordCloud.single_word_hint": "Solo palabras sueltas — sin espacios.",
   "wordCloud.top_words": "Palabras principales",
   "inviteNeedsVerifiedEmail": "Primero confirma tu correo con el enlace que te enviamos y luego vuelve a abrir esta invitación.",
-  "inviteWrongAccount": "Esta invitación se envió a otra dirección de correo. Inicia sesión con esa dirección para aceptarla."
+  "inviteWrongAccount": "Esta invitación se envió a otra dirección de correo. Inicia sesión con esa dirección para aceptarla.",
+  "submitVote": "Enviar voto",
+  "voteRecorded": "Voto registrado — ¡gracias!"
 }

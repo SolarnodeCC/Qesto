@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { MoreHorizontal } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useT } from '../../i18n'
+import { getCurrentLanguage, useT } from '../../i18n'
 import type { SessionSummary } from '../../types/session'
 import { sessionGradient } from '../../utils/sessionGradient'
 import { StatusBadge } from '../../ui/StatusBadge'
@@ -43,9 +43,9 @@ export function SessionCard({
       ? `/sessions/${s.id}/results`
       : `/sessions/${s.id}/launchpad`
 
-  const formattedDate = formatSessionDate(s.created_at)
+  const formattedDate = formatSessionDate(s.created_at, getCurrentLanguage())
   const dateTime = sessionDateTimeAttr(s.created_at)
-  const displayTitle = s.title?.trim() || 'Untitled session'
+  const displayTitle = s.title?.trim() || t('untitledSession')
 
   useEffect(() => {
     if (!menuOpen) return
@@ -93,7 +93,7 @@ export function SessionCard({
           onClick={() => setMenuOpen((v) => !v)}
           aria-expanded={menuOpen}
           aria-haspopup="menu"
-          aria-label={`Opties voor ${displayTitle}`}
+          aria-label={t('sessionOptionsAria', { title: displayTitle })}
           className="flex items-center justify-center w-7 h-7 rounded-md bg-white/80 dark:bg-[#151C2E]/80 backdrop-blur-sm text-pulse-600 dark:text-[#A8B3CC] hover:bg-white dark:hover:bg-[#1C2540] border border-pulse-200 dark:border-[#1E2A45] shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 transition-colors"
         >
           <MoreHorizontal size={14} aria-hidden="true" />

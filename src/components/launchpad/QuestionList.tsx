@@ -30,6 +30,12 @@ const KIND_BADGE: Record<string, string> = {
   consent: 'bg-amber-50  text-amber-800  dark:bg-amber-900/30  dark:text-amber-300',
 }
 
+function questionKindLabel(kind: string, t: (key: string) => string): string {
+  const key = `kind.${kind}`
+  const label = t(key)
+  return label === key ? kind : label
+}
+
 export default function QuestionList({
   sessionId,
   sessionTitle,
@@ -221,8 +227,8 @@ export default function QuestionList({
                     <GripVertical size={16} className="text-pulse-500 dark:text-pulse-600" aria-hidden="true" />
                   </span>
                   <span className="font-mono text-xs text-[var(--text-muted,#737373)] dark:text-[#6B7A99] w-4 shrink-0">{index + 1}</span>
-                  <span className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${KIND_BADGE[q.kind] ?? KIND_BADGE.poll}`}>
-                    {q.kind}
+                  <span className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold ${KIND_BADGE[q.kind] ?? KIND_BADGE.poll}`}>
+                    {questionKindLabel(q.kind, t)}
                   </span>
                   <span className="flex-1 text-sm text-[var(--text-primary,#0A0F1E)] dark:text-[#F0F2F8] truncate">{q.prompt}</span>
                   <button type="button" onClick={() => onMove(index, -1)} disabled={index === 0}

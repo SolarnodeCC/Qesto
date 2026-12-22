@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import SkipLink from '../components/SkipLink'
+import LanguageSwitcher from '../components/LanguageSwitcher'
 import { useT } from '../i18n'
 
 type MaxWidth = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl'
@@ -63,11 +64,14 @@ export default function ParticipantShell({
               {subtitle && <p className="text-sm text-pulse-500 dark:text-[var(--text-muted)]">{subtitle}</p>}
             </div>
           </div>
-          {connectionLabel && (
-            <span className="text-xs text-amber-600" role="status">
-              {connectionLabel}
-            </span>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            {connectionLabel && (
+              <span className="text-xs text-amber-600" role="status">
+                {connectionLabel}
+              </span>
+            )}
+            <LanguageSwitcher />
+          </div>
         </header>
 
         <main id="main" tabIndex={-1} className="flex-1 space-y-8 focus:outline-none">

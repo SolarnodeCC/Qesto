@@ -7,7 +7,7 @@ import { useInsights } from '../hooks/useInsights'
 import type { SessionSummary } from '../types/session'
 import { useQuotaUsage } from '../hooks/useQuotaUsage'
 import { useT } from '../i18n'
-import { api, getAuthToken } from '../api/client'
+import { api } from '../api/client'
 import AppShellLayout, { type DashboardSection } from '../layouts/AppShellLayout'
 import { SessionListSkeleton } from '../components/SkeletonLoader'
 import { MetricCard } from '../components/MetricCard'
@@ -34,7 +34,7 @@ export default function Dashboard() {
     if (hash === 'insights' || hash === 'teams' || hash === 'templates') return hash
     return 'home'
   })
-  const { state, refresh } = useSessions()
+  const { state, refresh, removeLocal } = useSessions()
   const userId = auth.status === 'authenticated' ? auth.user.id : undefined
   const { data: quotaData, loading: quotaLoading } = useQuotaUsage(userId)
   const canExportCsv = quotaData?.quotas.features_unlocked.resultsExport === true
@@ -287,17 +287,14 @@ export default function Dashboard() {
   async function removeSession(sessionId: string) {
     setActionLoading((prev) => ({ ...prev, [sessionId]: 'remove' }))
     try {
-      const token = getAuthToken()
-      const headers: Record<string, string> = {}
-      if (token) headers['authorization'] = `Bearer ${token}`
-      const res = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}`, {
-        method: 'DEL' + 'ETE',
-        credentials: 'include',
-        headers,
+      const res = await api<unknown>(`/api/sessions/${encodeURIComponent(sessionId)}`, {
+        method: 'DELETE',
       })
       if (res.ok) {
         setPendingRemoveId(null)
-        await refresh()
+        // #1084: drop immediately so the card vanishes without waiting on refetch.
+        removeLocal(sessionId)
+        void refresh({ silent: true })
       } else {
         setPendingRemoveId(null)
         setFeedback(sessionId, t('removeFailed'), true)
@@ -375,21 +372,21 @@ export default function Dashboard() {
             placeholder with no data source — dropped until one exists. */}
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
           <MetricCard
-            label="Active sessions"
+            label={t('activeSessions')}
             value={state.status === 'ready' ? (metrics?.activeSessions ?? 0) : '—'}
             icon={Radio}
             iconClassName="text-teal-600 dark:text-teal-400"
             loading={state.status === 'loading'}
           />
           <MetricCard
-            label="Completion rate"
+            label={t('completionRate')}
             value={state.status === 'ready' ? (metrics?.completionRate ?? '—') : '—'}
             icon={BarChart3}
             iconClassName="text-teal-600 dark:text-teal-400"
             loading={state.status === 'loading'}
           />
           <MetricCard
-            label="Sessions completed"
+            label={t('sessionsCompleted')}
             value={state.status === 'ready' ? (metrics?.completedSessions ?? 0) : '—'}
             icon={CheckCircle2}
             iconClassName="text-violet-600 dark:text-violet-400"

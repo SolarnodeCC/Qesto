@@ -1,59 +1,9 @@
 import { createApp } from './api/app'
 import type { Env } from './api/types'
 import { injectNotFoundSeo, injectRouteSeo } from './seo-meta'
+import { isValidSpaRoute } from './api/lib/spa-routes'
 
 const app = createApp()
-
-// Valid SPA routes that should return 200 status
-const validSpaRoutes = [
-  '/',
-  '/login',
-  '/reset-password',
-  '/privacy',
-  '/terms',
-  '/pricing',
-  '/events',
-  '/hr',
-  '/nonprofit',
-  '/nonprofits',
-  '/consulting',
-  '/features',
-  '/use-cases',
-  '/trust',
-  '/templates',
-  '/dashboard',
-  '/settings',
-  '/admin',
-  '/sessions',
-  '/join',
-  '/j',
-  '/display',
-  '/th',
-  '/teams', // nested /teams/:id… only; bare /teams redirects below
-  '/marketplace',
-  '/partner',
-  '/developers',
-  '/compare',
-]
-
-/** Published competitor comparison slugs (must match src/pages/vs/compareData.ts). */
-const VS_COMPETITOR_SLUGS = new Set(['mentimeter', 'slido', 'parabol'])
-
-function isValidSpaRoute(pathname: string): boolean {
-  const parts = pathname.split('/').filter(Boolean)
-  if (parts.length === 0) return true // root
-
-  if (parts[0] === 'vs') {
-    return parts.length === 2 && VS_COMPETITOR_SLUGS.has(parts[1])
-  }
-
-  const firstSegment = '/' + parts[0]
-  return validSpaRoutes.some((route) => {
-    if (route === firstSegment) return true
-    if (route.endsWith('/*') && firstSegment === route.slice(0, -2)) return true
-    return route === pathname
-  })
-}
 
 // Dynamic SEO endpoints served by the Hono app (functions/api/routes/seo-sitemap.ts).
 // They live at the site root rather than under /api/, so this catch-all must forward

@@ -57,5 +57,15 @@
   "status_energizing": "Calentamiento",
   "move_up": "Mover hacia arriba",
   "move_down": "Mover hacia abajo",
-  "energizers_load_error": "No se pudieron cargar los energizers. Actualiza para volver a intentarlo."
+  "energizers_load_error": "No se pudieron cargar los energizers. Actualiza para volver a intentarlo.",
+  "kind.poll": "Encuesta",
+  "kind.ranking": "Clasificación",
+  "kind.open": "Abierta",
+  "kind.consent": "Consentimiento",
+  "kind.multi_select": "Selección múltiple",
+  "kind.likert": "Likert",
+  "kind.upvote": "Voto positivo",
+  "kind.word_cloud": "Nube de palabras",
+  "kind.slider": "Control deslizante",
+  "kind.reaction": "Reacción"
 }

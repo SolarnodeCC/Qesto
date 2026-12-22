@@ -17,16 +17,18 @@ export function usePlanCatalog() {
   const [remotePricing, setRemotePricing] = useState<PlanCatalogPricingPayload | null>(null)
   // ADR-0074 free-access window; reported next to the tiers, never inside them.
   const [promo, setPromo] = useState<PlanCatalogPromo | null>(null)
+  const [billingEnabled, setBillingEnabled] = useState<boolean | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     void api<PlanCatalogApiResponse>('/api/plans/catalog')
       .then((res) => {
         if (res.ok) {
-          const { pricing, promo: remotePromo, ...catalog } = res.data
+          const { pricing, promo: remotePromo, billingEnabled: remoteBilling, ...catalog } = res.data
           setRemote(catalog as PlanCatalogApiPayload)
           setRemotePricing(pricing ?? null)
           setPromo(remotePromo ?? null)
+          setBillingEnabled(remoteBilling)
           setError(null)
         } else {
           setError(res.error.message)
@@ -44,6 +46,7 @@ export function usePlanCatalog() {
     plans,
     error,
     promo,
+    billingEnabled,
     hydratedFromApi: remote !== null,
   }
 }
