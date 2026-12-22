@@ -34,11 +34,15 @@ Path → command routing lives in `agent/test-map.json`.
 
 GitHub Actions call the same scripts as local:
 
-- `bash ops/ci/quality-gates.sh` — typecheck + Vitest
+- `bash ops/ci/quality-gates.sh` — Claude/config ratchets, `tsc --noEmit`, lint baseline, `npm run test:eval`, `npm run test:coverage`, `npm run test:a11y`
 - `bash ops/ci/jankurai.sh` — advisory audit artifacts under `target/jankurai/`
 - `bash ops/ci/supply-chain.sh` — dependency / secret posture
 
+`npm test` is plain `vitest run`; CI prefers `npm run test:coverage` so coverage floors in Vite config apply. Snapshot from `main` CI (2026-12-22): coverage lane **3128 tests / 398 files** — treat counts as drifting; read the job log.
+
 Pre-push: `git config core.hooksPath ops/git-hooks` (runs quality gates).
+
+Workflow inventory (`.github/workflows/`): `ci.yml`, `jankurai.yml`, `codeql.yml`, `playwright.yml`, `kb-sync-on-merge.yml`, `help-sync-on-merge.yml`, `vectorize-health.yml`, `nightly-perf.yml`, `dependabot-auto-merge.yml`, `copilot-setup-steps.yml`, `daily-repo-status.lock.yml` (+ source `.md`). Required-check names: [`../knowledge-base/operations/deployment/GITHUB_BRANCH_PROTECTION.md`](../knowledge-base/operations/deployment/GITHUB_BRANCH_PROTECTION.md).
 
 ## Evidence for reviews
 

@@ -4,6 +4,9 @@ Staging, production migrations, workflows, SEO infra, and KB vector sync.
 
 | Document | Purpose |
 |----------|---------|
+| [CLOUDFLARE_DASHBOARD_STATE.md](./CLOUDFLARE_DASHBOARD_STATE.md) | **DD-20 / #893** — live Pages (`qesto`) & Worker (`qesto-api`) Git/deploy state, bindings, secrets (names), open clickops (#881) |
+| [GITHUB_BRANCH_PROTECTION.md](./GITHUB_BRANCH_PROTECTION.md) | **DD-31 / #903** — published `main` ruleset + required checks still open (#875) |
+| [../GITHUB_SETUP.md](../GITHUB_SETUP.md) | GitHub Environments, secrets, code-security toggles |
 | [STAGING-QUICK-START.md](./STAGING-QUICK-START.md) | ~45 min staging quick start |
 | [STAGING-PROVISIONING-GUIDE.md](./STAGING-PROVISIONING-GUIDE.md) | Full manual staging guide |
 | [PRODUCTION-DB-MIGRATION-FIX.md](./PRODUCTION-DB-MIGRATION-FIX.md) | Production D1 migration notes |

@@ -23,16 +23,18 @@ worker/  ──scheduled──► cleanup, cron triggers
 | Layer | Technology | Location |
 |---|---|---|
 | Frontend | React + TypeScript, Vite, Tailwind CSS v4 | `src/` |
-| Backend | Hono on CF Pages Functions | `functions/api/[[route]].ts` |
+| HTTP API | Hono on CF Pages Functions (`qesto` project serves `qesto.cc/api`) | `functions/api/` (entry also via `worker/index.ts`) |
+| Worker | `qesto-api` — DO class, cron, queues, Workflows, `[[ratelimits]]` | `wrangler.toml`, `worker/` |
 | Realtime | Durable Object `SessionRoom` | WS in ENERGIZING and LIVE states |
-| DB | Cloudflare D1 (`DB`) | migrations in `schema.sql` |
-| KV stores | USERS/SESSIONS/TEAMS/TEMPLATES/DECISIONS/AUDIT/ACTIONS_KV | JSON blobs |
+| DB | Cloudflare D1 (`DB`, database `qesto_3_db`) | `migrations/`, `schema.sql` |
+| KV stores | USERS/SESSIONS/TEAMS/TEMPLATES/DECISIONS/AUDIT/ACTIONS_KV (+ more) | JSON blobs |
 | AI | `c.env.AI.run()` Workers AI — **NEVER** Anthropic API | `ai.ts` |
-| Email | Resend via `RESEND_API_KEY` | `auth.ts:sendEmail()` |
-| Payments | Stripe, price IDs in `wrangler.toml [vars]` | `billing.ts`, `stripe.ts` |
-| Auth | Magic link (JWT) + SAML SSO | `auth.ts` |
+| Email | Resend via `RESEND_API_KEY` — **active** in production | `lib/email.ts`, magic-link routes |
+| Payments | Stripe (price IDs in `wrangler.toml [vars]`) — **`STRIPE_PAYMENTS_ENABLED=false`** until go-live | `billing.ts`, `stripe.ts` |
+| Auth | Magic link (JWT) primary; SAML SSO **`SAML_SSO_ENABLED=false`** | `auth.ts`, `lib/saml.ts` |
 | Vector | DECISIONS_VECTORIZE, HELP_VECTORIZE, KB_VECTORIZE (1024d, cosine, bge-m3) — model + dim constants in `lib/embedding-model.ts` | `lib/{insights,help}-vectorize.ts`, `services/kbSearchService.ts` |
 | Embed | EMBED widget mint + public read planes, `EMBED_WIDGET_SECRET` HMAC token (ADR-0050) | `routes/embed.ts`, `routes/embed-widget-v1.ts`, `lib/embed-token.ts` |
+| Deploy / clickops | Pages Git + Worker Builds + branch protection | [`knowledge-base/operations/deployment/CLOUDFLARE_DASHBOARD_STATE.md`](./knowledge-base/operations/deployment/CLOUDFLARE_DASHBOARD_STATE.md), [`GITHUB_BRANCH_PROTECTION.md`](./knowledge-base/operations/deployment/GITHUB_BRANCH_PROTECTION.md) |
 
 ### Session State Machine
 ```
@@ -116,9 +118,11 @@ chub annotate cloudflare/workers "finding"  # Add new annotation
 12. **Native shell auth goes through the vault (ADR-0042):** in the iOS Capacitor shell the session cookie is third-party and blocked, so the session JWT is mirrored into the iOS Keychain by [`src/lib/native-session-vault.ts`](./src/lib/native-session-vault.ts) (via `onAuthTokenChange` in `src/api/client.ts`) through the in-repo `QestoKeychain` plugin ([`packages/capacitor-keychain`](./packages/capacitor-keychain), this-device-only and never synced, fixed in Swift) and rotated through `POST /api/auth/refresh` on launch. Never persist a token in localStorage, sessionStorage or `@capacitor/preferences`, and never call the vault outside `vaultEnabled()`: the web build stays in-memory token + HttpOnly cookie.
 
 ## Deployment
+Production path is GitHub Actions `ci.yml` → `environment: production` (API Worker first, then Pages). Dashboard Git state and open clickops (#881): [`CLOUDFLARE_DASHBOARD_STATE.md`](./knowledge-base/operations/deployment/CLOUDFLARE_DASHBOARD_STATE.md).
 ```bash
-npm run build          # Build frontend
-wrangler pages deploy  # Deploy to Cloudflare Pages (qesto project)
+npm run build
+npm run deploy:api                                    # Worker qesto-api (+ COMMIT_SHA)
+npx wrangler pages deploy dist --project-name=qesto   # Pages project qesto
 ```
 
 ## Active Sprint Context
