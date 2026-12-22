@@ -101,10 +101,11 @@ BETA_XR_ENABLED = "false"
 SAML_SSO_ENABLED = "false"
 # SEC-SAML-01 (#529): second gate — MUST stay false until XML-DSig ships in saml.ts.
 SAML_SIGNATURE_VERIFY_ENABLED = "false"
-# ADR-0073 / WS-1: Workers Rate Limiting facade. MUST stay "false" until WS-2
-# canary (API-key path) is staged and burst-tested. Bindings below are inert
-# while this flag is off — see knowledge-base/operations/deployment/RATE_LIMIT_BINDINGS_SETUP.md.
-ATOMIC_RATE_LIMIT_ENABLED = "false"
+# ADR-0073: Workers Rate Limiting facade. Production ON (#879) — all 11
+# [[ratelimits]] bindings are live; facade prefers Workers RL for Tier A/B.
+# Rollback: set "false" (or secret override) and redeploy — KV path remains.
+# See knowledge-base/operations/deployment/RATE_LIMIT_BINDINGS_SETUP.md.
+ATOMIC_RATE_LIMIT_ENABLED = "true"
 # DD-06 — a limiter fault used to fall through to `await next()`, so any KV
 # incident silently disabled rate limiting everywhere. That matters most on
 # /api/auth/password/login, which runs PBKDF2 at 600k iterations (~200-400ms CPU
@@ -267,8 +268,8 @@ dataset = "qesto_metrics"
 
 # ADR-0073 — Workers Rate Limiting API (GA). namespace_id values are account-unique
 # integers (registry: knowledge-base/operations/deployment/RATE_LIMIT_BINDINGS_SETUP.md).
-# period must be 10 or 60. Bindings are inert until ATOMIC_RATE_LIMIT_ENABLED=true
-# and a caller uses the atomic-rate-limit facade (WS-2+).
+# period must be 10 or 60. Active when ATOMIC_RATE_LIMIT_ENABLED=true (prod ON #879)
+# via the atomic-rate-limit facade (WS-2+).
 # Use inline simple = {…} so multiple [[ratelimits]] entries do not collide on
 # a shared [ratelimits.simple] TOML table.
 [[ratelimits]]
@@ -377,3 +378,5 @@ ENV = "dev"
 PAGES_URL = "http://localhost:5173"
 API_URL = "http://localhost:8787"
 RATE_LIMIT_FAIL_CLOSED = "false"
+# Local wrangler may lack Rate Limit binding support; keep KV path for dev.
+ATOMIC_RATE_LIMIT_ENABLED = "false"

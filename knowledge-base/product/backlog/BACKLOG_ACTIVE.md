@@ -279,17 +279,17 @@ From the comprehensive security audit conducted 2026-07-08, all HIGH and MEDIUM 
 
 **Source of truth:** [`ADR0073_ATOMIC_RL_WORKSTREAMS.md`](../planning/ADR0073_ATOMIC_RL_WORKSTREAMS.md). ADR: [`ADR-0073`](../../adr/ADR-0073-atomic-rate-limiting-workers-api.md) (**Accepted** 2026-07-30). Ops: [`RATE_LIMIT_BINDINGS_SETUP.md`](../../operations/deployment/RATE_LIMIT_BINDINGS_SETUP.md). Evidence: [`ADR0073_WS0_WS1_EVIDENCE.md`](../../operations/ADR0073_WS0_WS1_EVIDENCE.md).
 
-**Do not co-land WS-3 with WS-4.** Flag stays off until WS-2 canary.
+**WS-3/WS-4 code landed; production flag ON** via #879 (`ATOMIC_RATE_LIMIT_ENABLED=true`).
 
 #### RT-02 addendum — ADR-0073 Train A (promoted 2026-07-30)
 
 | ID | WS | Pts | Pri | Owner agent | Status | Acceptance signal |
 |----|----|----:|-----|-------------|--------|-------------------|
 | `SEC-RL-ATOMIC-ADR-01` | WS-0 | 3 | P2 | architect | **Done** | ADR Accepted + runbook + workstreams; evidence linked |
-| `SEC-RL-ATOMIC-BINDINGS-01` | WS-1 | 3 | P2 | devops | **Done** | `[[ratelimits]]` 1001–1010; `ATOMIC_RATE_LIMIT_ENABLED=false`; dry-run lists all `RL_*` |
+| `SEC-RL-ATOMIC-BINDINGS-01` | WS-1 | 3 | P2 | devops | **Done** | `[[ratelimits]]` 1001–1011; flag landed false then prod ON (#879); dry-run lists all `RL_*` |
 | `SEC-RL-ATOMIC-FACADE-01` | WS-1 | 5 | P2 | backend | **Done** | `lib/atomic-rate-limit.ts` + Env/flag + Vitest; no production callers |
 | `SEC-RL-ATOMIC-OBS-01` | WS-1b | 3 | P2 | devops + analytics | **Done** | AE blob6 `profile`/`backend` + `burst:api-key-rate-limit` + runbook SQL |
-| `SEC-APIKEY-LIMITER-ATOMIC-01` | WS-2 | 5 | P2 | backend + security | **Done (code)** | Facade canary in `public-api-auth`; flag still false in wrangler; ops burst on staging |
+| `SEC-APIKEY-LIMITER-ATOMIC-01` | WS-2 | 5 | P2 | backend + security | **Done** | Facade canary in `public-api-auth`; `ATOMIC_RATE_LIMIT_ENABLED=true` in prod (#879) |
 
 #### Train B (conditional — promote after WS-2 soak)
 

@@ -43,7 +43,7 @@ relates_to:
 | AC | Evidence |
 |----|----------|
 | `[[ratelimits]]` 1001–1010 in wrangler | `wrangler.toml` — 10 bindings, inline `simple = { limit, period }` |
-| Flag default false | `ATOMIC_RATE_LIMIT_ENABLED = "false"` in `[vars]` |
+| Flag default false (at WS-1 land) | Was `"false"` in `[vars]`; production ON via #879 |
 | Dry-run lists bindings | `npx wrangler deploy --dry-run` → all `env.RL_*` Rate Limit rows + flag |
 
 **Note:** No `[env.preview]` block exists in this repo (intentional); bindings live on the default Worker config only.

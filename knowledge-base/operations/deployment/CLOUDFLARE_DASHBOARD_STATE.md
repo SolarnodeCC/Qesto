@@ -103,7 +103,7 @@ what matters for “is this live?”.
 | `SAML_SIGNATURE_VERIFY_ENABLED` | `false` | Signature gate off while SSO off (#911) |
 | `INTEGRATION_ENABLED` | `true` | Integration framework on |
 | `REDDIT_INTEGRATION_ENABLED` / `YOUTUBE_INTEGRATION_ENABLED` | `false` | Provider off |
-| `ATOMIC_RATE_LIMIT_ENABLED` | `false` | `[[ratelimits]]` bindings present but inert |
+| `ATOMIC_RATE_LIMIT_ENABLED` | `true` | Workers RL facade active (#879); bindings 1001–1011 live |
 | `RATE_LIMIT_FAIL_CLOSED` | `true` | App-layer limiter fails closed |
 | `EMAIL_VERIFICATION_ENFORCED` | `true` | |
 | `MFA_STEP_UP_ENFORCED` | `true` | |
@@ -144,15 +144,15 @@ automation-scoped tokens for KB/help sync.
 
 ## 5. Rate-limit namespaces (`[[ratelimits]]`)
 
-Declared in `wrangler.toml`. Bindings are inert while
-`ATOMIC_RATE_LIMIT_ENABLED = "false"`.
+Declared in `wrangler.toml`. Active when
+`ATOMIC_RATE_LIMIT_ENABLED = "true"` (production ON as of #879).
 
 | Binding | namespace_id | `wrangler.toml` | Live Worker (2026-12-22) |
 |---|---|---|---|
 | `RL_API_KEY` | 1001 | 120 / 60s | 120 / 60s |
 | `RL_EMBED_READ` | 1002 | 120 / 60s | 120 / 60s |
 | `RL_EMBED_HANDSHAKE` | 1003 | 30 / 60s | 30 / 60s |
-| `RL_JOIN` | 1004 | **20** / 60s | **240** / 60s ⛔ drift |
+| `RL_JOIN` | 1004 | 240 / 60s | 240 / 60s |
 | `RL_PUBLIC_EVENT` | 1005 | 60 / 60s | 60 / 60s |
 | `RL_WEBHOOK` | 1006 | 100 / 60s | 100 / 60s |
 | `RL_AUTH_BURST` | 1007 | 5 / 60s | 5 / 60s |
@@ -161,9 +161,8 @@ Declared in `wrangler.toml`. Bindings are inert while
 | `RL_ADMIN_AUDIT_Q` | 1010 | 120 / 60s | 120 / 60s |
 | `RL_AI_BURST` | 1011 | 10 / 60s | 10 / 60s |
 
-`RL_JOIN` live limit does not match `wrangler.toml`. Reconcile in a follow-up
-(prefer updating the Worker to the committed value, or commit the intentional
-240 and re-verify). Do not change the live limit without updating this table.
+All 11 bindings match `wrangler.toml` 1-to-1 (zero drift). Rollback: set
+`ATOMIC_RATE_LIMIT_ENABLED = "false"` and redeploy — leave bindings in place.
 
 ---
 

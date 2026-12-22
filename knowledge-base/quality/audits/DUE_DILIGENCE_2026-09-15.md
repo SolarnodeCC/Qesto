@@ -345,6 +345,8 @@ Then replace the tautological drift check with a **coverage** check: enumerate r
 
 ## DD-06 · Rate limiting fails open and is not atomic
 
+> **Resolution (partial → complete):** Fail-closed landed earlier (`RATE_LIMIT_FAIL_CLOSED=true`). Atomic path enabled in production via #879 (`ATOMIC_RATE_LIMIT_ENABLED=true`). Remaining follow-ups in the issue (account/API-key dimension on IP middleware, Turnstile, per-profile fail-open escape hatch) are out of scope for the flag flip.
+
 | | |
 |---|---|
 | **Category** | Availability / Brute force (OWASP A04:2021, ASVS V11.1) |
@@ -355,7 +357,7 @@ Then replace the tautological drift check with a **coverage** check: enumerate r
 
 *Fails open.* `middleware/rate-limit.ts:109-122` returns 503 on limiter error **only** when `RATE_LIMIT_FAIL_CLOSED` is set. That flag does not appear anywhere in `wrangler.toml`, so `getFlag()` returns `false` and the `catch` falls through to `void err` → `await next()`. Any KV fault disables rate limiting globally and silently.
 
-*Not atomic.* `wrangler.toml` ships `ATOMIC_RATE_LIMIT_ENABLED = "false"`, so all eleven `[[ratelimits]]` bindings are inert. The live path is a KV read-modify-write — `middleware/public-api-auth.ts:37-57`:
+*Not atomic (at audit time).* `wrangler.toml` then shipped `ATOMIC_RATE_LIMIT_ENABLED = "false"`, so all eleven `[[ratelimits]]` bindings were inert. The live path was a KV read-modify-write — `middleware/public-api-auth.ts:37-57`:
 ```ts
 const count = Number((await rlKv.get(rlKey)) ?? '0')
 if (count >= KEY_LIMIT_PER_MIN) return { limited: true }
@@ -1179,7 +1181,7 @@ Highest risk reduction per hour. All are configuration or single-file changes.
 | 4 | Remove `|| true` and set `--exit-code 1` in `supply-chain.sh` | DD-02 | 30 min | Security scanners become capable of failing |
 | 5 | Fix the health-check contract (handler + `jq` paths) | DD-08 | 1 h | Post-deploy verification stops failing on every release |
 | 6 | Rate-limit `/password/reset-request` + `waitUntil` the email | DD-11 | 1 h | Closes the mail-bomb and timing-enumeration oracle |
-| 7 | `ATOMIC_RATE_LIMIT_ENABLED = "true"` | DD-06 | 15 min | Activates the 11 already-provisioned limiter bindings |
+| 7 | `ATOMIC_RATE_LIMIT_ENABLED = "true"` | DD-06 | 15 min | ✅ Done (#879) — activates the 11 already-provisioned limiter bindings |
 | 8 | Add `base-uri 'self'; object-src 'none'` to the SPA CSP | DD-27 | 5 min | Defense-in-depth parity with the API CSP |
 | 9 | Move `jankurai-workspace` to `devDependencies`; drop 3 unused Capacitor packages | DD-29 | 15 min | Shrinks the production install surface |
 | 10 | Enable Dependabot **security** updates; delete branches on merge | DD-01, DD-30 | 10 min | Security bumps stop competing with routine version bumps |
