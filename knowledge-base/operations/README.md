@@ -27,6 +27,8 @@ Infrastructure checklists, deployment procedures, monitoring, and runbooks.
 
 ## Key Documents
 
+- [CLOUDFLARE_DASHBOARD_STATE.md](./deployment/CLOUDFLARE_DASHBOARD_STATE.md) — Cloudflare Pages/Worker Git integrations, deploy path, open clickops (#893 / #881)
+- [GITHUB_BRANCH_PROTECTION.md](./deployment/GITHUB_BRANCH_PROTECTION.md) — Published `main` ruleset + required checks (#903 / #875)
 - [STAGING-QUICK-START.md](./deployment/STAGING-QUICK-START.md) — Staging environment quick start
 - [STAGING-PROVISIONING-GUIDE.md](./deployment/STAGING-PROVISIONING-GUIDE.md) — Full staging provisioning
 - [DEPLOY_BOOTSTRAP.md](./deployment/DEPLOY_BOOTSTRAP.md) — Getting started with infrastructure

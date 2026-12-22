@@ -68,17 +68,20 @@ future ones) could read them.
 
 ## 4. Branch protection / ruleset for `main`
 
+Canonical published ruleset (verified facts + open Settings steps):  
+[`deployment/GITHUB_BRANCH_PROTECTION.md`](./deployment/GITHUB_BRANCH_PROTECTION.md) (DD-31 / #903).
+
+Summary of the intended configuration:
+
 - Require a pull request; ≥ 1 approving review; require review from Code Owners (`.github/CODEOWNERS`); dismiss stale approvals on new commits.
-- Required status checks:
+- Required status checks (exact job `name:` strings — there is **no** job named `test`):
   - `quality-gates · audit`
-  - `test`
   - `analyze · javascript-typescript`
   - `supply-chain security`
-  - `jankurai audit`
-  - `CodeQL`
+  - `jankurai audit` — **only after** the ratchet/score-floor split; see [`docs/branch-protection.md`](../../docs/branch-protection.md) (#612 / #875)
 - Block force pushes and branch deletion.
 - Solo maintainer: if admins must be able to bypass, make that an explicit ruleset bypass so it is visible in the audit log.
-- Verify with `npm run check:branch-protection` (needs `gh auth`).
+- Verify with `npm run check:branch-protection` (needs `gh auth` with permission to read protection rules; a `403` means “cannot verify”, not “unprotected”).
 
 ## 5. General and Actions settings
 
@@ -91,8 +94,10 @@ future ones) could read them.
 
 ## 6. Outside GitHub (Cloudflare) that the workflows depend on
 
-- Pages project `qesto` (serves `qesto.cc` + `/api`): `KB_ADMIN_KEY` secret (same value as in `automation`), `SENTRY_DSN` secret.
-- Worker `qesto-api` (DO, cron, queue consumer): `SENTRY_DSN` secret.
+Full dashboard record: [`deployment/CLOUDFLARE_DASHBOARD_STATE.md`](./deployment/CLOUDFLARE_DASHBOARD_STATE.md) (DD-20 / #893).
+
+- Pages project `qesto` (serves `qesto.cc` + `/api`): production secrets include `JWT_SECRET`, `RESEND_API_KEY`, Google OAuth, etc. (names only in the dashboard-state doc).
+- Worker `qesto-api` (DO, cron, queue consumer, Workflows, ratelimits): deployed from Actions via `scripts/deploy-api.mjs`. Workers Builds Git integration is **disabled**; Pages Git integration is still **enabled** and must be disconnected (#881) or production deploys twice.
 - The Pages production config must match `wrangler.toml`. This is enforced in the deploy job by `scripts/check-pages-config-drift.mjs`.
 
 ## Verification

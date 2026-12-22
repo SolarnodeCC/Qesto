@@ -476,7 +476,9 @@
 | Path | Summary | Last modified | Status |
 |---|---|---|---|
 | [`.github/workflows/daily-repo-status.md`](.github/workflows/daily-repo-status.md) | Weekly (Mondays), not daily, to cut Actions-minute burn. Run on demand any | 2026-07-19 | Current |
-| [`docs/branch-protection.md`](docs/branch-protection.md) | Branch protection — required checks | 2026-08-25 | Current |
+| [`docs/branch-protection.md`](docs/branch-protection.md) | Branch protection — jankurai required-check prerequisites; points at published ruleset | 2026-12-22 | Current |
+| [`knowledge-base/operations/deployment/CLOUDFLARE_DASHBOARD_STATE.md`](knowledge-base/operations/deployment/CLOUDFLARE_DASHBOARD_STATE.md) | Cloudflare Pages/Worker Git integrations, deploy path, secrets (names), open clickops (DD-20 / #893) | 2026-12-22 | Current |
+| [`knowledge-base/operations/deployment/GITHUB_BRANCH_PROTECTION.md`](knowledge-base/operations/deployment/GITHUB_BRANCH_PROTECTION.md) | Published `main` ruleset + required checks still open (DD-31 / #903, #875) | 2026-12-22 | Current |
 | [`docs/ci-local.md`](docs/ci-local.md) | Local CI parity | 2026-06-19 | Current |
 | [`docs/refactoring-deferred-issues.md`](docs/refactoring-deferred-issues.md) | Deferred Refactoring Issues — Ready to File | 2026-07-02 | Current |
 | [`docs/release.md`](docs/release.md) | Release process | 2026-06-06 | Current |

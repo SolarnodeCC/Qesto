@@ -8,17 +8,18 @@ Read [`agent/JANKURAI_STANDARD.md`](./agent/JANKURAI_STANDARD.md) first. Proof l
 
 ## Stack
 
-- **Frontend**: React + TypeScript, Vite, Tailwind CSS v4
-- **Backend**: Hono on Cloudflare Pages Functions in `worker/index.ts` (delegates to `functions/api/app.ts`)
-- **Worker**: Separate Cloudflare Worker in `worker/` met eigen `wrangler.toml`
-- **Database**: Cloudflare D1 (`DB` binding, database `qesto-db`)
-- **KV**: USERS_KV, SESSIONS_KV, TEAMS_KV, TEMPLATES_KV, DECISIONS_KV, AUDIT_KV, ACTIONS_KV
+- **Frontend**: React + TypeScript, Vite, Tailwind CSS v4 (`src/`)
+- **HTTP API**: Hono app in `functions/api/` — served on `qesto.cc` by Cloudflare Pages Functions; local/dev entry also via `worker/index.ts` → `functions/api/app.ts`
+- **Worker**: Cloudflare Worker script `qesto-api` (`wrangler.toml`) — Durable Objects, cron, queue consumer, Workflows, rate-limit bindings
+- **Database**: Cloudflare D1 (`DB` binding, database **`qesto_3_db`**)
+- **KV**: USERS_KV, SESSIONS_KV, TEAMS_KV, TEMPLATES_KV, DECISIONS_KV, AUDIT_KV, ACTIONS_KV (+ others in `wrangler.toml`)
 - **Durable Objects**: SESSION_ROOM (class `SessionRoom`) voor realtime sessie state
 - **Vectorize**: DECISIONS_VECTORIZE (qesto-decisions), HELP_VECTORIZE (qesto-help), KB_VECTORIZE (qesto-kb-production) — alle **1024 dimensies, cosine, `@cf/baai/bge-m3`**
 - **AI**: Workers AI via `c.env.AI.run()` — gebruik NOOIT externe Anthropic API calls
-- **Email**: Resend via `RESEND_API_KEY` secret, zie `functions/api/auth.ts:sendEmail()`
-- **Payments**: Stripe, price IDs in `wrangler.toml [vars]`, secrets via `wrangler pages secret`
-- **Auth**: Magic link (JWT) + SAML SSO, zie `functions/api/auth.ts`
+- **Email**: Resend — **active** in production (`RESEND_API_KEY` set; `RESEND_FROM=Qesto <login@qesto.cc>`), zie `functions/api/lib/email.ts` / magic-link routes
+- **Payments**: Stripe code + price IDs in `wrangler.toml [vars]` — **gated off** in production (`STRIPE_PAYMENTS_ENABLED=false`)
+- **Auth**: Magic link (JWT) primary; SAML SSO **code present but gated off** (`SAML_SSO_ENABLED=false`) — zie `functions/api/lib/saml.ts` / auth routes
+- **Deploy truth**: [`knowledge-base/operations/deployment/CLOUDFLARE_DASHBOARD_STATE.md`](./knowledge-base/operations/deployment/CLOUDFLARE_DASHBOARD_STATE.md)
 
 ## API Docs (Context Hub)
 
@@ -48,10 +49,18 @@ chub annotate cloudflare/workers "nieuwe bevinding over hoe Qesto X doet"
 
 ## Deployment
 
+Production deploys go through GitHub Actions `ci.yml` (`environment: production`):
+API Worker via `npm run deploy:api` / `scripts/deploy-api.mjs`, then Pages via
+`wrangler pages deploy dist --project-name=qesto`. Manual local equivalent:
+
 ```bash
-npm run build          # Frontend bouwen
-wrangler pages deploy  # Deployen naar Cloudflare Pages (qesto project)
+npm run build
+npm run deploy:api                 # Worker qesto-api (+ COMMIT_SHA)
+npx wrangler pages deploy dist --project-name=qesto
 ```
+
+Dashboard-only Git integrations and open clickops (#881): see
+[`CLOUDFLARE_DASHBOARD_STATE.md`](./knowledge-base/operations/deployment/CLOUDFLARE_DASHBOARD_STATE.md).
 
 ## Cursor Cloud specific instructions
 
@@ -67,9 +76,9 @@ wrangler pages deploy  # Deployen naar Cloudflare Pages (qesto project)
 - **Magic links in dev**: Without `RESEND_API_KEY`, the dev server logs the magic link as `[email:dev] to=<email> subject=...` followed by the full URL (with `PAGES_URL`/`API_URL` base). GOTCHA: in Cursor Cloud, the 64-hex token is scrubbed by secret-redaction in captured terminal/log output, so you cannot copy the logged link to finish auth. Instead seed a row directly in local D1 and call the callback: pick a 64-hex `RAW` token, insert `magic_links(token_hash=SHA-256(RAW), email, created_at, expires_at=now+900000, consumed_at=NULL)` via `wrangler d1 execute qesto_3_db --local`, then `GET /api/auth/callback?token=<RAW>` (saves the `qesto_session` cookie). Setting `PAGES_URL`/`API_URL` in `.dev.vars` to `http://localhost:5173`/`http://localhost:8787` keeps the post-callback redirect and CSRF origin local for browser flows.
 
 ### Testing
-- `npm test` — Vitest unit tests (currently 2580 tests across 302 files).
+- `npm test` — Vitest (`vitest run`). CI quality gates run `npm run test:coverage` (same suite + coverage floors); on `main` @ 2026-12-22 that reported **3128 tests / 398 files**, plus `npm run test:eval` (214) and `npm run test:a11y` (78). Counts drift — prefer CI logs over this snapshot.
 - `npm run typecheck` — TypeScript check (`tsc --noEmit`).
-- `npm run check:i18n` — i18n key validation. NOTE: currently fails on pre-existing missing NL/ES/DE/FR translation keys (a repo content gap, not an environment problem). There is no top-level `npm run check` script; the heavy full local gate is `npm run check:rc` (includes build + eval + a11y).
+- `npm run check:i18n` — i18n key validation. NOTE: currently fails on pre-existing missing NL/ES/DE/FR translation keys (a repo content gap, not an environment problem). There is no top-level `npm run check` script; the heavy full local gate is `npm run check:rc` (includes build + eval + a11y). Local CI parity: `bash ops/ci/quality-gates.sh`.
 - `npm run build` — Production build to `dist/`.
 
 ### Gotchas

@@ -4,8 +4,25 @@
 **Auditor:** Automated GitHub infrastructure & security review
 **Scope:** `.github/workflows/*`, Actions configuration, branch protection, access
 control, repository security features, supply-chain posture.
-**Repository visibility:** Private (owner has 0 public repos; the daily-status
-workflow's `lockdown:false` therefore has no external effect).
+**Repository visibility (at audit time):** Private. **Current (2026-12-22):** the
+repository is **public** — do not cite the private-repo assumptions below as live
+state.
+
+> ### Status as of 2026-12-22 (DD-31 / #903)
+>
+> This document is a **historical baseline**. Several Critical findings are
+> superseded:
+>
+> | Finding | July 2026 claim | Current |
+> |---|---|---|
+> | C1 | `main` unprotected | `main.protected === true` (branches API). Published ruleset: [`../deployment/GITHUB_BRANCH_PROTECTION.md`](../deployment/GITHUB_BRANCH_PROTECTION.md) |
+> | C2 | Deploy with no Environment gate | `ci.yml` `build · deploy` uses `environment: production`. Cloudflare Pages Git integration still dual-deploys — [`../deployment/CLOUDFLARE_DASHBOARD_STATE.md`](../deployment/CLOUDFLARE_DASHBOARD_STATE.md) / #881 |
+> | CODEOWNERS absent | “None present” | `.github/CODEOWNERS` exists |
+> | No CodeQL | “No CodeQL workflow” | `.github/workflows/codeql.yml` present; GHAS upload verified (#972 / #875) |
+>
+> Keep the body below for evidence of what was true in July 2026. For live
+> configuration, prefer `GITHUB_SETUP.md`, `GITHUB_BRANCH_PROTECTION.md`, and
+> `CLOUDFLARE_DASHBOARD_STATE.md`.
 
 ---
 
@@ -16,14 +33,16 @@ commit SHA, `GITHUB_TOKEN` permissions are scoped to least privilege on every
 job, timeouts and concurrency cancellation are set everywhere, and secrets are
 consumed only through `env:`/`secrets.*` (no hardcoded credentials).
 
-The **repository governance layer is the weak point**: `main` has **no branch
-protection**, yet a push to `main` **auto-deploys to production** (`qesto.cc`)
-with no environment gate or approval. Security scanning (jankurai) runs in
-**advisory / non-blocking** mode, so nothing actually blocks a bad merge. These
-are the findings to fix first.
+The **repository governance layer was the weak point at audit time**: `main` had
+**no branch protection**, yet a push to `main` **auto-deployed to production**
+(`qesto.cc`) with no environment gate or approval. Security scanning (jankurai)
+ran in **advisory / non-blocking** mode, so nothing actually blocked a bad merge.
+Those were the findings to fix first. See the status callout above for what has
+landed since.
 
-**Overall maturity: Level 2–3 of 5 ("Managed, trending to Defined").** CI hygiene
-is mature; release governance and enforced gates are not yet in place.
+**Overall maturity (July 2026): Level 2–3 of 5 ("Managed, trending to Defined").**
+CI hygiene was mature; release governance and enforced gates were not yet in
+place.
 
 ---
 
@@ -43,11 +62,12 @@ is mature; release governance and enforced gates are not yet in place.
 
 #### ✅ Action pinning — GOOD
 **Status:** ✅
-All third-party actions across all 9 workflows are pinned to 40-char commit
-SHAs (`actions/checkout`, `setup-node`, `upload-artifact`, `github-script`,
-`slackapi/slack-github-action`, `github/gh-aw`). The generated
+All third-party actions across the workflows present at audit time were pinned to
+40-char commit SHAs (`actions/checkout`, `setup-node`, `upload-artifact`,
+`github-script`, `slackapi/slack-github-action`, `github/gh-aw`). The generated
 `daily-repo-status.lock.yml` is fully pinned as well. This defeats the "moving
-tag" supply-chain attack class.
+tag" supply-chain attack class. *(2026-12 inventory is larger — see
+`docs/testing.md` / `.github/workflows/` — pinning practice still holds.)*
 
 #### ✅ Token permissions — GOOD
 **Status:** ✅
@@ -169,8 +189,14 @@ npm updates ignored (sensible for a solo maintainer) and a documented lock on
 `gh-aw-actions`.
 
 #### ⚠️ No first-party SAST / code scanning (CodeQL) — ATTENTION
-**Status:** ⚠️
-**Current state:** No CodeQL workflow. jankurai provides custom supply-chain +
+> **Correction (2026-12, #875 / #972):** superseded for “no CodeQL workflow”.
+> `.github/workflows/codeql.yml` exists; GHAS upload succeeded and
+> `continue-on-error` was dropped. Remaining: register
+> `analyze · javascript-typescript` as a **required** status check
+> ([`../deployment/GITHUB_BRANCH_PROTECTION.md`](../deployment/GITHUB_BRANCH_PROTECTION.md)).
+
+**Status:** ⚠️ at time of audit — partially superseded, see correction above
+**Current state (July 2026):** No CodeQL workflow. jankurai provides custom supply-chain +
 security scanning but runs advisory-only (C3). There is no GitHub-native code
 scanning writing to the Security tab beyond what jankurai emits via
 `security-events: write`.
@@ -194,8 +220,12 @@ statement.
 **Priority:** Medium · **Effort:** ~30 min
 
 #### ⚠️ No CODEOWNERS, PR template, or issue templates — ATTENTION
-**Status:** ⚠️
-**Current state:** None present. (Given the volume of `cursor[bot]` automated PRs,
+> **Correction (2026-12, DD-31 / #903):** superseded. `.github/CODEOWNERS` and
+> `.github/pull_request_template.md` now exist. Published ruleset:
+> [`../deployment/GITHUB_BRANCH_PROTECTION.md`](../deployment/GITHUB_BRANCH_PROTECTION.md).
+
+**Status:** ⚠️ at time of audit — superseded, see correction above
+**Current state (July 2026):** None present. (Given the volume of `cursor[bot]` automated PRs,
 templates and ownership would add useful structure.)
 **Recommendation:** Add `.github/CODEOWNERS` (routes review to the owner and, once
 required-reviews are on, enforces it), a `pull_request_template.md`, and at least
@@ -225,8 +255,9 @@ gh-aw actions. Consider deleting the file if it serves no automation.
 **Status:** ✅
 `daily-repo-status.lock.yml` starts from `permissions: {}`, grants narrow per-job
 permissions (`issues: write` only on the safe-outputs job), pins all actions, and
-uses `safe-outputs` with `close-older-issues`. `lockdown:false` is safe here
-because the repo is private. Keep the source (`.md`) and lock (`.lock.yml`) in
+uses `safe-outputs` with `close-older-issues`. `lockdown:false` was safe when the
+repo was private; **the repository is now public (2026-12)** — re-evaluate
+`lockdown` / safe-outputs exposure. Keep the source (`.md`) and lock (`.lock.yml`) in
 sync via `gh aw compile` (Dependabot is correctly told not to bump the pinned
 gh-aw actions).
 

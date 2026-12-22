@@ -1,15 +1,14 @@
 # CODEOWNERS — review routing for Qesto
 #
-# NOTE (DD-31): the previous version of this comment claimed branch protection
-# was not enabled. That is stale — the GitHub API reports `main` as
-# "protected": true. What remains unverified from inside the repository is WHICH
-# rules are configured; the branch-protection ruleset is not readable here.
+# DD-31 / #903: `main` is protected (`protected: true` via the branches API).
+# The published intended ruleset — including whether "Require review from Code
+# Owners" is on — lives in:
+#   knowledge-base/operations/deployment/GITHUB_BRANCH_PROTECTION.md
+# Cloudflare dashboard-only deploy state (DD-20 / #893):
+#   knowledge-base/operations/deployment/CLOUDFLARE_DASHBOARD_STATE.md
 #
-# These entries BLOCK a merge only if the ruleset enables "Require review from
-# Code Owners"; otherwise they auto-request reviewers. Confirm the ruleset in
-# Settings -> Branches and record it alongside the other dashboard-only
-# configuration (DD-20), so the repository stops disagreeing with reality.
-# See knowledge-base/quality/audits/DUE_DILIGENCE_2026-09-15.md.
+# These entries BLOCK a merge only if the live ruleset enables "Require review
+# from Code Owners"; otherwise they auto-request reviewers.
 
 # Default owner for everything in the repo.
 *                                   @SolarnodeCC
