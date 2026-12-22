@@ -39,15 +39,16 @@ GitHub push to main
 | Intended production deploy | GitHub Actions `ci.yml` → `environment: production` job: API first, then Pages | ✅ `.github/workflows/ci.yml` |
 | Worker script | `qesto-api` (class `SessionRoom`, cron, queue consumer, Workflows, ratelimits) | ✅ `wrangler.toml` `name = "qesto-api"` |
 | Pages project | `qesto` — domains `qesto.cc`, `qesto.pages.dev` | ✅ Cloudflare Pages API |
-| Workers Builds Git integration (`qesto-api`) | **Disabled** — no build config (`404` / code 12040), zero triggers, zero builds | ✅ Cloudflare Builds API |
-| Pages Git integration (`qesto`) | **Enabled** — `source.type=github`, repo `SolarnodeCC/Qesto`, `production_branch=main`, `deployments_enabled=true`, `production_deployments_enabled=true`, `preview_deployment_setting=all` | ✅ Cloudflare Pages API · ⛔ #881 |
+| Workers Builds Git integration (`qesto-api`) | **No active build config** — API `404` code 12040, zero triggers, zero builds/previews | ✅ Cloudflare Builds API |
+| Workers Builds residual wiring | Build token still present: **“Qesto 2.0 deploy github”**; GitHub PRs can still show a check named `Workers Builds: qesto-api` even with no script config | ✅ Builds tokens API + PR checks on 2026-12-22 · ✍️ disconnect leftover GitHub↔Builds wiring so the check stops appearing |
+| Pages Git integration (`qesto`) | **Enabled** — `source.type=github`, repo `SolarnodeCC/Qesto`, `production_branch=main`, `deployments_enabled=true`, `production_deployments_enabled=true`, `preview_deployment_setting=all` (preview deploys fire on every feature-branch push) | ✅ Cloudflare Pages API · ⛔ #881 |
 | Pages build command (Git path) | `npm run build` → `dist/` | ✅ Pages `build_config` |
 | Recent production deploy mix | Same `main` SHA produced both `github:push` **and** `ad_hoc` (wrangler from Actions) deployments | ✅ Pages deployments list · proves dual-deploy |
 | `workers.dev` subdomain for `qesto-api` | **Disabled** (`enabled=false`, `previews_enabled=false`) — DD-28 / #900 | ✅ Workers subdomain API |
 | `production` GitHub Environment | Referenced by `ci.yml`; secrets inventory in [`../GITHUB_SETUP.md`](../GITHUB_SETUP.md) | ✅ workflow · ✍️ confirm required reviewer / wait-timer in Settings → Environments |
 | Named wrangler envs | `[env.dev]` only (`ENV=dev`, localhost URLs). **No `[env.staging]`** yet | ✅ `wrangler.toml` |
 
-### ⛔ Manual Cloudflare step still open (#881)
+### ⛔ Manual Cloudflare steps still open (#881)
 
 Until this is done, every push to `main` can deploy Pages **twice** (Actions + Git),
 and Git-triggered builds skip the `environment: production` approval gate.
@@ -56,13 +57,15 @@ and Git-triggered builds skip the `environment: production` approval gate.
    deployments → **Disconnect** the GitHub repository **or** set
    `production_deployments_enabled = false` and disable automatic production
    deploys (previews optional, but document any retained preview policy here).
-2. Confirm Workers Builds for `qesto-api` stays disconnected (already true as of
-   2026-12-22).
-3. Update the table above and bump **Last verified**.
-
-Workers Builds for the API is already off; do **not** re-enable it. Production
-API deploys must go through `scripts/deploy-api.mjs` in the gated Actions job so
-`COMMIT_SHA` is stamped.
+2. Confirm Workers Builds for `qesto-api` has **no** script build configuration
+   (API already reports none as of 2026-12-22). Do **not** re-enable it —
+   production API deploys must go through `scripts/deploy-api.mjs` in the gated
+   Actions job so `COMMIT_SHA` is stamped.
+3. Remove leftover Workers Builds GitHub wiring: revoke or retire the
+   **“Qesto 2.0 deploy github”** build token and disconnect the Cloudflare
+   GitHub App check that still posts `Workers Builds: qesto-api` on PRs despite
+   the empty trigger list — otherwise reviews keep seeing a phantom deploy check.
+4. Update the table above and bump **Last verified**.
 
 ---
 
