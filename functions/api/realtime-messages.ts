@@ -8,7 +8,6 @@ import type {
   TownhallItemStatus,
 } from './types'
 import type { LiveEnergizerState, LiveProtocolVersion } from './realtime-types'
-// ── TOWNHALL board (ADR-0044) ────────────────────────────────────────────────
 // Moderator actions on a single board item. `spotlight`/`clear_spotlight` move an
 // O(1) pointer; `group` requires a `groupParentId`.
 export type TownhallModerateAction =
