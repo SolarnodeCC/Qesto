@@ -1,6 +1,7 @@
 /**
  * Copilot suggestion routes (COPILOT-02 / COPILOT-07, ADR-0046).
  * Extracted from copilot-context.ts (#687).
+ * Auth: parent `mountCopilotContextRoutes` applies authMiddleware before these routes.
  */
 import type { Hono } from 'hono'
 import { validateBody } from '../lib/request-validation'

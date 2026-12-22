@@ -1,6 +1,7 @@
 /**
  * Copilot supervised plan routes (COPILOT-RUNTIME-01 / ADR-0056).
  * Extracted from copilot-context.ts (#687).
+ * Auth: parent `mountCopilotContextRoutes` applies authMiddleware before these routes.
  */
 import type { Hono } from 'hono'
 import { errorResponse } from '../lib/error-handler'
