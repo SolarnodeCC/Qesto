@@ -12,7 +12,44 @@
     "flags none of those packages; keeping the name-based entries would only mask NEW advisories",
     "on them. If the advisory is re-published, re-assess from scratch.",
     "2026-12-17: the tar entry (advisories fixed only in tar >=8.0.2) was REMOVED by the coordinated",
-    "Capacitor 7→9 upgrade: @capacitor/cli@9.2.0 depends on tar ^8.0.2. The list is now empty; keep it so."
+    "Capacitor 7→9 upgrade: @capacitor/cli@9.2.0 depends on tar ^8.0.2.",
+    "2026-12-22: GHSA-rwwr-mcmf-whxp (plist <5.0.1, uncontrolled recursion) has no fix reachable from",
+    "@capacitor/cli@9.2.0 (latest), which pins plist ^3.1.0. An `overrides` to plist@5 was tried and",
+    "REJECTED: plist 5 returns <data> as Uint8Array, and native-run (usbmuxd ReadPairRecord) calls",
+    "`.toString()` on it, breaking `cap run ios` on a physical device. Risk accepted: dev-only iOS",
+    "tooling that parses the developer's own Info.plist and local usbmuxd replies, never attacker input.",
+    "Remove the five plist-chain entries as soon as @capacitor/cli ships plist >=5.0.1."
   ],
-  "allow": []
+  "allow": [
+    {
+      "name": "@capacitor/cli",
+      "severity": "high",
+      "reason": "devDependency only (Capacitor iOS CLI tooling; `npm ls --omit=dev` lists none). Vulnerable via plist <5.0.1 (GHSA-rwwr-mcmf-whxp); no fix reachable from @capacitor/cli@9.2.0 and a plist@5 override breaks native-run. Inputs are local project/usbmuxd plists, not attacker-controlled.",
+      "expires": "2027-03-31"
+    },
+    {
+      "name": "native-run",
+      "severity": "high",
+      "reason": "devDependency only (Capacitor iOS CLI tooling; `npm ls --omit=dev` lists none). Vulnerable via plist <5.0.1 (GHSA-rwwr-mcmf-whxp); no fix reachable from @capacitor/cli@9.2.0 and a plist@5 override breaks native-run. Inputs are local project/usbmuxd plists, not attacker-controlled.",
+      "expires": "2027-03-31"
+    },
+    {
+      "name": "plist",
+      "severity": "high",
+      "reason": "devDependency only (Capacitor iOS CLI tooling; `npm ls --omit=dev` lists none). Vulnerable via plist <5.0.1 (GHSA-rwwr-mcmf-whxp); no fix reachable from @capacitor/cli@9.2.0 and a plist@5 override breaks native-run. Inputs are local project/usbmuxd plists, not attacker-controlled.",
+      "expires": "2027-03-31"
+    },
+    {
+      "name": "simple-plist",
+      "severity": "high",
+      "reason": "devDependency only (Capacitor iOS CLI tooling; `npm ls --omit=dev` lists none). Vulnerable via plist <5.0.1 (GHSA-rwwr-mcmf-whxp); no fix reachable from @capacitor/cli@9.2.0 and a plist@5 override breaks native-run. Inputs are local project/usbmuxd plists, not attacker-controlled.",
+      "expires": "2027-03-31"
+    },
+    {
+      "name": "xcode",
+      "severity": "high",
+      "reason": "devDependency only (Capacitor iOS CLI tooling; `npm ls --omit=dev` lists none). Vulnerable via plist <5.0.1 (GHSA-rwwr-mcmf-whxp); no fix reachable from @capacitor/cli@9.2.0 and a plist@5 override breaks native-run. Inputs are local project/usbmuxd plists, not attacker-controlled.",
+      "expires": "2027-03-31"
+    }
+  ]
 }
