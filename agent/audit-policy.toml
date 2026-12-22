@@ -7,7 +7,7 @@ minimum_score = 85
 fail_on = ["critical", "high"]
 advisory_on = ["medium", "low"]
 standard_version = "0.9.0"
-auditor_version = "1.6.10"
+auditor_version = "1.7.6"
 schema_version = "1.9.0"
 paper_edition = "2026.05-ed8"
 # The reference profile must describe THIS repo, not a template default. Qesto is
