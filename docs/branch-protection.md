@@ -25,16 +25,17 @@ Verified on 2026-08-25 against a clean checkout of `main`:
 
 ```
 $ jankurai audit . --mode ratchet --baseline target/jankurai/accepted-baseline.json
-score=66 raw=77 caps=12 findings=86
-Error: audit decision failed in ratchet mode: status=fail score=66 minimum_score=85
+score=60 raw=80 caps=14 findings=80
+Error: audit conformance blocked in ratchet mode: blockers=67
 ```
 
 The *ratchet* comparison itself passes — `score_delta: 0`, `new_caps: []`,
-`new_hard_findings: []`. What fails is the **absolute floor**: `minimum_score = 85`
-in `agent/audit-policy.toml` against an actual score of 66. Making this lane a
-required check today would therefore block *every* pull request, including ones
-that improve the score, because the gate is unconditional rather than
-differential.
+`new_hard_findings: []` (verified after the #614 faithful re-baseline under
+jankurai 1.7.6). What fails is the **absolute floor / conformance gate**:
+`minimum_score = 85` in `agent/audit-policy.toml` against an actual score of 60.
+Making this lane a required check today would therefore block *every* pull
+request, including ones that improve the score, because the gate is
+unconditional rather than differential.
 
 So step 2 has a prerequisite. Pick one before enabling it:
 

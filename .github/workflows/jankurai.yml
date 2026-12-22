@@ -73,13 +73,13 @@ jobs:
         run: mkdir -p target/jankurai agent target/jankurai/proofbind target/jankurai/security
 
       # Advisory (report-only) mode: the audit reports the score and repair queue
-      # without failing CI. The repo's honest score (68 under v1.7.6; 64 under
-      # v1.6.10) does not yet meet the aspirational minimum_score=85 floor, and most
+      # without failing CI. The repo's honest score under the pinned auditor
+      # (v1.7.6) does not yet meet the aspirational minimum_score=85 floor, and most
       # hard findings are known false positives / upstream-detector gaps (generated
       # gh-aw lockfile, guard-hook self-matches, ownerless paths) rather than real
       # defects. Ratchet gating will be re-enabled once remediation reaches the
       # floor. The tracked baseline (agent/baselines/main.repo-score.json) is the
-      # last accepted v1.6.10 report; re-baselining under v1.7.6 is a maintainer call.
+      # accepted v1.7.6 witness regenerated for issue #614.
       - name: audit-ci
         run: jankurai audit . --mode advisory --json target/jankurai/repo-score.json --md target/jankurai/repo-score.md
 

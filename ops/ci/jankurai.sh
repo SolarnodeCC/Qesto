@@ -73,10 +73,11 @@ fi
 report_success "jankurai $EXPECTED_JANKURAI_VERSION present (pinned)"
 
 # Advisory (report-only) audit — parity with .github/workflows/jankurai.yml. The
-# repo's honest score is below the aspirational minimum_score=85 floor and
-# most hard findings are known false positives / upstream-detector gaps, so the
-# lane reports without gating on findings. Re-enable --mode ratchet once
-# remediation reaches the floor.
+# repo's honest score under the pinned auditor (v1.7.6) is below the aspirational
+# minimum_score=85 floor and most hard findings are known false positives /
+# upstream-detector gaps, so the lane reports without gating on findings.
+# Re-enable --mode ratchet once remediation reaches the floor. The accepted
+# baseline is agent/baselines/main.repo-score.json (faithful v1.7.6 witness, #614).
 #
 # NOTE (issue #613): advisory mode still exits 0 on *findings* — a non-zero exit
 # here means the auditor itself errored, so these primary audit calls are NOT
