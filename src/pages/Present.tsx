@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useCallback } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import QRCode from 'react-qr-code'
 import { Lock, Pause, Sparkles, Users } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useQuotaUsage } from '../hooks/useQuotaUsage'
-import { useLiveSession, type LivePollOption } from '../hooks/useLiveSession'
+import { useLiveSession, type LivePollOption, type LiveSessionSummary } from '../hooks/useLiveSession'
 import { useT } from '../i18n'
 import { CopilotPanel } from '../components/CopilotPanel'
 import { api, getAuthToken } from '../api/client'
+import type { SessionDetail } from '../types/session'
 import { useSoftTimer } from './present/useSoftTimer'
 import { PresenterControls } from './present/PresenterControls'
 import { CanvasThemeProvider } from '../components/CanvasThemeProvider'
@@ -19,6 +20,17 @@ import { captionsReducer, CAPTIONS_INITIAL, type CaptionSegment } from '../hooks
 import { reactionsReducer, REACTIONS_INITIAL } from '../hooks/useReactions'
 import { readPersistedCaptionLocale, type CaptionLocale } from '../components/CaptionsLocalePicker'
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard'
+
+/** REST bootstrap before opening the live WS (#1089). */
+type PresentBootstrap =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; ended: false }
+  | {
+      status: 'ready'
+      ended: true
+      session: LiveSessionSummary
+    }
 
 // Minimum stage scale before the 1920×1080 canvas lets its type shrink further —
 // below this, the container scrolls instead so text stays legible.
@@ -51,13 +63,49 @@ export default function Present() {
   }, [])
   useReactionsTicker(reactionsState.total > 0, onReactionsTick)
 
+  // #1089: fetch session status before opening WS so already-closed/archived
+  // sessions never loop in connecting/reconnecting.
+  const [bootstrap, setBootstrap] = useState<PresentBootstrap>({ status: 'loading' })
+  useEffect(() => {
+    if (!id) return
+    let cancelled = false
+    ;(async () => {
+      const res = await api<SessionDetail>(`/api/sessions/${encodeURIComponent(id)}`)
+      if (cancelled) return
+      if (!res.ok) {
+        setBootstrap({ status: 'error', message: res.error.message })
+        return
+      }
+      const s = res.data.session
+      if (s.status === 'closed' || s.status === 'archived') {
+        setBootstrap({
+          status: 'ready',
+          ended: true,
+          session: {
+            id: s.id,
+            code: s.code,
+            title: s.title,
+            // Wire shape only models live|closed; treat archived as closed for UI.
+            status: 'closed',
+          },
+        })
+        return
+      }
+      setBootstrap({ status: 'ready', ended: false })
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [id])
+
+  const sessionAlreadyEnded = bootstrap.status === 'ready' && bootstrap.ended
   const { state, sendAdvance, sendBack, sendPause, sendResume, sendAddQuestion, sendCaptionsStart, sendCaptionsStop, sendCaptionsSetLocale } = useLiveSession(
     id,
     {
       ...(presenterToken ? { presenterToken } : {}),
       // Cookie-only hosts still need presenter role; Join must never send this (#1072).
       asPresenter: true,
-      enabled: !!id,
+      enabled: !!id && bootstrap.status === 'ready' && !bootstrap.ended,
       onCaptionSegment: (seg) => captionsDispatch({ kind: 'segment', segment: seg }),
       onReactionDelta,
     },
@@ -77,7 +125,9 @@ export default function Present() {
   const [timerInput, setTimerInput] = useState('2')
   const timer = useSoftTimer()
 
-  const isClosed = locallyClosed || state.session?.status === 'closed'
+  const restSession = sessionAlreadyEnded && bootstrap.status === 'ready' ? bootstrap.session : null
+  const displaySession = state.session ?? restSession
+  const isClosed = locallyClosed || sessionAlreadyEnded || state.session?.status === 'closed'
   const isLive = state.connection === 'open' && !isClosed
 
   // Keep localPaused in sync with server state
@@ -127,8 +177,8 @@ export default function Present() {
   }, [])
 
   function handleCopyDisplayLink() {
-    if (!state.session?.code) return
-    const url = `${window.location.origin}/display/${state.session.code}`
+    if (!displaySession?.code) return
+    const url = `${window.location.origin}/display/${displaySession.code}`
     void copyDisplayLink(url)
   }
 
@@ -202,16 +252,27 @@ export default function Present() {
     }
   }, [state.error])
 
-  if (auth.status === 'loading') {
+  if (auth.status === 'loading' || bootstrap.status === 'loading') {
     return <main className="min-h-screen flex items-center justify-center p-12 text-pulse-500">{t('loading')}</main>
   }
   if (auth.status === 'anonymous') return <Navigate to="/login" replace />
+  if (bootstrap.status === 'error') {
+    return (
+      <main className="min-h-screen flex flex-col items-center justify-center gap-3 p-12 text-center">
+        <p role="alert" className="text-red-600">{bootstrap.message}</p>
+        <Link to="/dashboard" className="text-teal-600 hover:underline">
+          {t('ctrl.dashboard')}
+        </Link>
+      </main>
+    )
+  }
 
   return (
     <CanvasThemeProvider>
       <PresentInner
         id={id}
         state={state}
+        displaySession={displaySession}
         isLive={isLive}
         isClosed={isClosed}
         closing={closing}
@@ -263,6 +324,7 @@ export default function Present() {
 interface PresentInnerProps {
   id: string | undefined
   state: ReturnType<typeof useLiveSession>['state']
+  displaySession: LiveSessionSummary | null
   isLive: boolean
   isClosed: boolean
   closing: boolean
@@ -310,6 +372,7 @@ interface PresentInnerProps {
 function PresentInner({
   id,
   state,
+  displaySession,
   isLive,
   isClosed,
   closing,
@@ -357,7 +420,7 @@ function PresentInner({
 
   // Reflect the session's real anonymity mode — never claim "Full anonymity"
   // when the host configured partial/none.
-  const anonymity = state.session?.anonymity
+  const anonymity = displaySession?.anonymity
   const anonymityLabel =
     anonymity === 'full'
       ? t('anonymity_full')
@@ -366,6 +429,11 @@ function PresentInner({
         : anonymity === 'zero_knowledge'
           ? t('anonymity_zero_knowledge')
           : null
+  const connectionLabel = isClosed
+    ? t('ctrl.closed')
+    : state.connection === 'open'
+      ? 'Live'
+      : state.connection
 
   return (
     <div className="fixed inset-0 flex flex-col bg-[var(--surface-stage)] animate-page-enter">
@@ -414,7 +482,7 @@ function PresentInner({
                 {t('allDone.heading')}
               </h2>
               <p className="mt-8 text-[32px] text-white/80 font-medium">
-                {state.session?.title}
+                {displaySession?.title}
               </p>
               <div className="mt-24 flex items-center gap-3 text-[26px] text-white/70 font-medium">
                 <Users size={28} className="text-white/60" aria-hidden="true" />
@@ -424,7 +492,7 @@ function PresentInner({
           )}
 
           {/* Paused overlay */}
-          {localPaused && !state.allDone && (
+          {localPaused && !state.allDone && !isClosed && (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 backdrop-blur-sm">
               <div className="flex items-center gap-4 rounded-2xl px-16 py-8 shadow-2xl" style={{ background: 'var(--canvas-surface)' }}>
                 <Pause size={36} className="text-amber-500" aria-hidden="true" />
@@ -463,21 +531,22 @@ function PresentInner({
               Qesto
             </div>
             <div className="flex gap-7 items-center text-[20px] font-medium" style={{ color: 'var(--canvas-text-muted)' }}>
-              {state.session && <span>{state.session.title}</span>}
+              {displaySession && <span>{displaySession.title}</span>}
               <span className="w-px h-6" style={{ background: 'var(--canvas-border)' }} aria-hidden="true" />
               <span
-                className={`flex items-center gap-2.5 font-semibold ${state.connection === 'open' ? '' : 'opacity-60'}`}
+                className={`flex items-center gap-2.5 font-semibold ${isLive ? '' : 'opacity-60'}`}
                 style={{ color: 'var(--canvas-text)' }}
+                data-testid="present-connection-status"
               >
                 <span
                   className="w-2.5 h-2.5 rounded-full"
                   style={{
-                    background: state.connection === 'open' ? 'var(--canvas-accent)' : 'var(--canvas-text-muted)',
-                    ...(state.connection === 'open' ? { animation: 'pulse 1.8s infinite', boxShadow: '0 0 0 0 rgba(34,197,94,0.5)' } : {}),
+                    background: isLive ? 'var(--canvas-accent)' : 'var(--canvas-text-muted)',
+                    ...(isLive ? { animation: 'pulse 1.8s infinite', boxShadow: '0 0 0 0 rgba(34,197,94,0.5)' } : {}),
                   }}
                   aria-hidden="true"
                 />
-                {state.connection === 'open' ? 'Live' : state.connection}
+                {connectionLabel}
               </span>
               {showSentiment && state.sentiment && (
                 <>
@@ -507,7 +576,7 @@ function PresentInner({
               className="font-[family-name:var(--canvas-font-display,var(--font-display))] font-bold text-[96px] leading-[1.05] tracking-[-0.02em] [text-wrap:balance] m-0"
               style={{ color: 'var(--canvas-text)', lineHeight: 'var(--canvas-line-height, 1.05)' }}
             >
-              {state.question?.prompt ?? t('connectingToRoom')}
+              {state.question?.prompt ?? (isClosed ? t('ctrl.closed') : t('connectingToRoom'))}
             </h1>
             <div className="mt-6 text-[26px] flex gap-9" style={{ color: 'var(--canvas-text-muted)' }}>
               <span className="flex items-center gap-2">
@@ -545,27 +614,27 @@ function PresentInner({
             <h3 className="text-[16px] font-bold tracking-[0.1em] uppercase mb-3" style={{ color: 'var(--canvas-accent)' }}>
               {t('joinThisSession')}
             </h3>
-            {state.session && (
+            {displaySession && (
               <div className="font-mono text-[20px] font-medium mb-4" style={{ color: 'var(--canvas-text-muted)' }}>
                 qesto.cc/join
               </div>
             )}
-            {state.session && (
+            {displaySession && (
               <div
                 className="font-mono text-[52px] font-medium tracking-[0.12em] leading-none mb-6 bg-clip-text text-transparent"
                 style={{ backgroundImage: 'var(--gradient-brand)' }}
               >
-                {state.session.code}
+                {displaySession.code}
               </div>
             )}
-            {state.session && (
+            {displaySession && (
               <div
                 className="w-full aspect-square rounded-[16px] p-3.5"
                 style={{ background: 'var(--canvas-bg)', border: '1px solid var(--canvas-border)' }}
                 aria-label="QR code to join session"
               >
                 <QRCode
-                  value={`${window.location.origin}/j/${state.session.code}`}
+                  value={`${window.location.origin}/j/${displaySession.code}`}
                   size={368}
                   style={{ display: 'block', width: '100%', height: 'auto' }}
                 />
@@ -632,17 +701,35 @@ function PresentInner({
             style={{ borderTop: '1px solid var(--canvas-border)', color: 'var(--canvas-text-muted)' }}
           >
             <div className="flex items-center gap-4">
-              <div
-                className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full text-[16px] font-semibold"
-                style={{
-                  background: 'color-mix(in srgb, var(--canvas-accent) 10%, transparent)',
-                  color: 'var(--canvas-accent)',
-                  border: '1px solid color-mix(in srgb, var(--canvas-accent) 30%, transparent)',
-                }}
-              >
-                <Sparkles size={16} aria-hidden="true" />
-                {isClosed ? t('resultsReady') : t('resultsAvailableWhenClosed')}
-              </div>
+              {isClosed && id ? (
+                <Link
+                  to={`/sessions/${id}/results`}
+                  className="pointer-events-auto inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full text-[16px] font-semibold hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+                  style={{
+                    background: 'color-mix(in srgb, var(--canvas-accent) 10%, transparent)',
+                    color: 'var(--canvas-accent)',
+                    border: '1px solid color-mix(in srgb, var(--canvas-accent) 30%, transparent)',
+                  }}
+                  data-testid="present-results-link"
+                >
+                  <Sparkles size={16} aria-hidden="true" />
+                  {t('resultsReady')}
+                  <span aria-hidden="true">·</span>
+                  {t('ctrl.viewResults')}
+                </Link>
+              ) : (
+                <div
+                  className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full text-[16px] font-semibold"
+                  style={{
+                    background: 'color-mix(in srgb, var(--canvas-accent) 10%, transparent)',
+                    color: 'var(--canvas-accent)',
+                    border: '1px solid color-mix(in srgb, var(--canvas-accent) 30%, transparent)',
+                  }}
+                >
+                  <Sparkles size={16} aria-hidden="true" />
+                  {t('resultsAvailableWhenClosed')}
+                </div>
+              )}
               {/* #1083: accurate progress for any question count (no 4-dot cap). */}
               {state.questionTotal > 0 && (
                 <div
@@ -696,8 +783,8 @@ function PresentInner({
         allDone={state.allDone}
         questionIndex={state.questionIndex}
         questionKind={state.question?.kind}
-        sessionCode={state.session?.code}
-        hasSession={!!state.session}
+        sessionCode={displaySession?.code}
+        hasSession={!!displaySession}
         localPaused={localPaused}
         hideTally={hideTally}
         hideSentiment={hideSentiment}

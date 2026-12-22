@@ -30,6 +30,10 @@
 # merges headers additively unless a name is prefixed with `!` (#1080).
 /display/*
   ! X-Frame-Options
+  # Detach the global CSP too — Pages merges headers additively, so without
+  # `! Content-Security-Policy` the /* `frame-ancestors 'none'` still ships and
+  # intersects with this embed allowlist (#1088).
+  ! Content-Security-Policy
   Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'sha256-RzOfzCAe9Chs+Mw6KRPOdwqublTnmvdawH6sHecYooU=' https://static.cloudflareinsights.com https://www.clarity.ms https://*.clarity.ms; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' wss: https://qesto.cc https://cloudflareinsights.com https://*.clarity.ms https://c.bing.com; img-src 'self' data: https://*.clarity.ms https://c.bing.com; frame-ancestors 'self' https://*.officeapps.live.com https://*.office.com https://docs.google.com https://*.canva.com; upgrade-insecure-requests
 
 # Service worker must never be pinned by the zone browser TTL — returning
