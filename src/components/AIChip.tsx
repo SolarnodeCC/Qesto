@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useT } from '../i18n'
 import AIBadge from './AIBadge'
-import { QuestionEditor } from './QuestionEditor'
+import { QuestionEditor, type QuestionKindUnlocks } from './QuestionEditor'
 import { kindLabel, type WizardQuestion } from './sessionWizard.helpers'
 
 // ─── Sub-component: AI suggestion chip ───────────────────────────────────────
@@ -12,11 +12,13 @@ export function AIChip({
   onAccept,
   onChange,
   onDismiss,
+  unlockedFeatures,
 }: {
   question: WizardQuestion
   onAccept: () => void
   onChange: (q: WizardQuestion) => void
   onDismiss: () => void
+  unlockedFeatures?: QuestionKindUnlocks
 }) {
   const t = useT('wizard')
   const [expanded, setExpanded] = useState(false)
@@ -31,7 +33,12 @@ export function AIChip({
         >
           {t('step2.chip_collapse')}
         </button>
-        <QuestionEditor question={question} onChange={onChange} onDismiss={onDismiss} />
+        <QuestionEditor
+          question={question}
+          onChange={onChange}
+          onDismiss={onDismiss}
+          {...(unlockedFeatures ? { unlockedFeatures } : {})}
+        />
       </div>
     )
   }

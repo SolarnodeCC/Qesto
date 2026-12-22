@@ -55,7 +55,12 @@ export function mountBillingRoutes(parent: Hono<{ Bindings: Env; Variables: Vars
     // public pricing page renders.
     return c.json({
       ok: true,
-      data: { ...data, pricing: shared.catalogPricing(c.env), promo: freeAccessStatus(c.env) },
+      data: {
+        ...data,
+        pricing: shared.catalogPricing(c.env),
+        promo: freeAccessStatus(c.env),
+        billingEnabled: stripePaymentsEnabled(c.env),
+      },
       trace_id: c.get('trace_id'),
     })
   })

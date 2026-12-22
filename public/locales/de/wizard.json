@@ -191,5 +191,7 @@
       "energizer": "Energizer",
       "edit": "Bearbeiten"
     }
-  }
+  },
+  "kindLocked": "Upgrade erforderlich",
+  "kindLockedHint": "Verfügbar ab Signal"
 }

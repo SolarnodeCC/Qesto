@@ -47,4 +47,5 @@ export type PlanCatalogPromo = {
 export type PlanCatalogApiResponse = PlanCatalogApiPayload & {
   pricing?: PlanCatalogPricingPayload
   promo?: PlanCatalogPromo
+  billingEnabled?: boolean
 }

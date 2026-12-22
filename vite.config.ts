@@ -113,8 +113,10 @@ export default defineConfig(() => {
             }
           },
           // Versioned, content-hashed chunk names for immutable long-term caching.
+          // Entry lives under chunks/ so public/_headers `/chunks/*` immutable
+          // rule applies (root entry previously got the shell max-age=14400) (#1080).
           chunkFileNames: 'chunks/[name]-[hash].js',
-          entryFileNames: '[name]-[hash].js',
+          entryFileNames: 'chunks/[name]-[hash].js',
           assetFileNames: 'assets/[name]-[hash][extname]',
         },
       },

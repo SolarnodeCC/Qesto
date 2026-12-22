@@ -57,5 +57,15 @@
   "joinPanel.startQuestions": "Start Questions",
   "move_up": "Move up",
   "move_down": "Move down",
-  "energizers_load_error": "Energizers could not be loaded. Refresh to try again."
+  "energizers_load_error": "Energizers could not be loaded. Refresh to try again.",
+  "kind.poll": "Poll",
+  "kind.ranking": "Ranking",
+  "kind.open": "Open",
+  "kind.consent": "Consent",
+  "kind.multi_select": "Multi-select",
+  "kind.likert": "Likert",
+  "kind.upvote": "Upvote",
+  "kind.word_cloud": "Word cloud",
+  "kind.slider": "Slider",
+  "kind.reaction": "Reaction"
 }

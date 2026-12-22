@@ -191,5 +191,7 @@
       "energizer": "Energizador",
       "edit": "Editar"
     }
-  }
+  },
+  "kindLocked": "Requiere mejora",
+  "kindLockedHint": "Disponible desde Signal"
 }

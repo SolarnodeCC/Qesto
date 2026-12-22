@@ -18,13 +18,16 @@ export type SessionsListState =
 export function useSessions() {
   const [state, setState] = useState<SessionsListState>({ status: 'loading' })
 
-  const refresh = useCallback(async () => {
-    setState({ status: 'loading' })
-    const res = await api<{ sessions: SessionSummary[] }>('/api/sessions')
+  const refresh = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setState({ status: 'loading' })
+    // Cache-bust query so a post-DELETE refetch cannot replay a stale list (#1084).
+    const res = await api<{ sessions: SessionSummary[] }>(`/api/sessions?_=${Date.now()}`)
     if (res.ok) {
       const sessions = Array.isArray(res.data?.sessions) ? res.data.sessions : []
       setState({ status: 'ready', sessions })
-    } else setState({ status: 'error', error: res.error })
+    } else if (!opts?.silent) {
+      setState({ status: 'error', error: res.error })
+    }
   }, [])
 
   useEffect(() => {
@@ -33,11 +36,19 @@ export function useSessions() {
 
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void refresh()
+      if (document.visibilityState === 'visible') void refresh({ silent: true })
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [refresh])
+
+  /** Optimistically drop a session from the list (#1084). */
+  const removeLocal = useCallback((sessionId: string) => {
+    setState((prev) => {
+      if (prev.status !== 'ready') return prev
+      return { status: 'ready', sessions: prev.sessions.filter((s) => s.id !== sessionId) }
+    })
+  }, [])
 
   const create = useCallback(
     async (title: string) => {
@@ -54,7 +65,7 @@ export function useSessions() {
     [refresh],
   )
 
-  return { state, refresh, create }
+  return { state, refresh, create, removeLocal }
 }
 
 export function useSession(id: string | undefined) {

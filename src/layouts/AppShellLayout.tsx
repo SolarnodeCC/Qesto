@@ -119,7 +119,7 @@ export default function AppShellLayout({
       {/* ── Sidebar ── */}
       <nav
         id="dashboard-sidebar"
-        aria-label="Hoofdnavigatie"
+        aria-label={t('navAria')}
         className={[
           'fixed inset-y-0 left-0 z-30 flex w-[240px] flex-col border-r border-[color:var(--color-border)]',
           'bg-[var(--color-surface)] dark:bg-[var(--color-bg-subtle)] transition-transform duration-200 ease-[cubic-bezier(0.2,0,0,1)]',
@@ -234,7 +234,7 @@ export default function AppShellLayout({
               ref={hamburgerRef}
               type="button"
               className="lg:hidden p-2 rounded-md text-pulse-500 hover:bg-pulse-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-              aria-label="Open navigatiemenu"
+              aria-label={t('openNavMenu')}
               aria-expanded={sidebarOpen}
               aria-controls="dashboard-sidebar"
               onClick={() => setSidebarOpen(true)}
@@ -254,7 +254,7 @@ export default function AppShellLayout({
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ''))}
                 maxLength={6}
-                aria-label="Sessiecode"
+                aria-label={t('sessionCodeAria')}
                 spellCheck={false}
                 autoCapitalize="characters"
                 className={COMPACT_CODE_FIELD_CLASS}
@@ -264,7 +264,7 @@ export default function AppShellLayout({
                 type="submit"
                 disabled={joinCode.trim().length === 0}
                 className="px-2.5 py-1.5 text-sm text-[var(--text-muted)] hover:text-teal-600 dark:hover:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-500/10 disabled:opacity-0 transition-colors border-l border-[color:var(--color-border-strong)]"
-                aria-label="Deelnemen"
+                aria-label={t('joinAria')}
               >
                 →
               </button>
@@ -277,7 +277,7 @@ export default function AppShellLayout({
             <button
               type="button"
               onClick={toggle}
-              aria-label={scheme === 'dark' ? 'Schakel naar lichte modus' : 'Schakel naar donkere modus'}
+              aria-label={t(scheme === 'dark' ? 'switchToLight' : 'switchToDark')}
               className="flex items-center justify-center w-12 h-12 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-pulse-100 dark:hover:bg-white/8 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 transition-colors"
             >
               {scheme === 'dark' ? (

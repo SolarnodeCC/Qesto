@@ -1,7 +1,7 @@
 import { useT } from '../../i18n'
 import { inputHint } from '../../ui/input-hint'
 import { WizardAIGenerationSkeleton } from '../SkeletonLoader'
-import { QuestionEditor } from '../QuestionEditor'
+import { QuestionEditor, type QuestionKindUnlocks } from '../QuestionEditor'
 import { AIChip } from '../AIChip'
 import {
   emptyQuestion,
@@ -28,6 +28,8 @@ export interface Step2Props {
   error: string | null
   title: string
   goal: string
+  /** Plan feature unlocks for gating Ranking etc. in the type picker (#1082). */
+  unlockedFeatures?: QuestionKindUnlocks
 }
 
 export function SessionWizardStep2({
@@ -48,6 +50,7 @@ export function SessionWizardStep2({
   error,
   title,
   goal,
+  unlockedFeatures,
 }: Step2Props) {
   const t = useT('wizard')
 
@@ -213,6 +216,7 @@ export function SessionWizardStep2({
                       onAccept={() => acceptQuestion(q.id)}
                       onChange={updateQuestion}
                       onDismiss={() => dismissQuestion(q.id)}
+                      {...(unlockedFeatures ? { unlockedFeatures } : {})}
                     />
                   ),
                 )}
@@ -242,6 +246,7 @@ export function SessionWizardStep2({
                   key={q.id}
                   question={q}
                   onChange={updateQuestion}
+                  {...(unlockedFeatures ? { unlockedFeatures } : {})}
                   {...(visibleCount > 1 ? { onDismiss: () => dismissQuestion(q.id) } : {})}
                 />
               ),
@@ -284,6 +289,7 @@ export function SessionWizardStep2({
                   key={q.id}
                   question={q}
                   onChange={updateQuestion}
+                  {...(unlockedFeatures ? { unlockedFeatures } : {})}
                   {...(visibleCount > 1 ? { onDismiss: () => dismissQuestion(q.id) } : {})}
                 />
               ),

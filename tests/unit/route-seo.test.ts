@@ -115,4 +115,11 @@ describe('Wave 0/1 shell + robots foundations', () => {
     expect(robotsTxt).toContain('Disallow: /api/')
     expect(robotsTxt).toContain('Disallow: /dashboard')
   })
+
+  it('robots.txt does not commit a Cloudflare managed block (#1081)', () => {
+    // Comments may mention the managed block; assert the live directive shape is gone.
+    expect(robotsTxt).not.toMatch(/^# BEGIN Cloudflare Managed/m)
+    expect(robotsTxt).not.toMatch(/^Content-Signal:/m)
+    expect(robotsTxt).not.toMatch(/^User-agent: GPTBot/m)
+  })
 })

@@ -1,9 +1,18 @@
-import { X } from 'lucide-react'
+import { Lock, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useT } from '../i18n'
 import AIBadge from './AIBadge'
 import type { WizardQuestionKind } from '@/types/session'
 import { NO_OPTIONS_KINDS, newId, isQuestionValid, kindLabel, type WizardQuestion } from './sessionWizard.helpers'
 import { inputHint } from '../ui/input-hint'
+/** Plan-gated question kinds → entitlement feature key (#1082). */
+export const GATED_QUESTION_FEATURES: Partial<Record<WizardQuestionKind, 'rankingQuestions'>> = {
+  ranking: 'rankingQuestions',
+}
+
+export type QuestionKindUnlocks = {
+  rankingQuestions?: boolean
+}
 
 // ─── Sub-component: Question editor ──────────────────────────────────────────
 // Extracted from SessionWizard.tsx (R-05). Fully controlled — owns no state.
@@ -12,13 +21,24 @@ export function QuestionEditor({
   question,
   onChange,
   onDismiss,
+  unlockedFeatures,
 }: {
   question: WizardQuestion
   onChange: (q: WizardQuestion) => void
   onDismiss?: () => void
+  /** When set, gated kinds (e.g. ranking) show a lock badge instead of selecting. */
+  unlockedFeatures?: QuestionKindUnlocks
 }) {
   const t = useT('wizard')
+
+  function isKindLocked(kind: WizardQuestionKind): boolean {
+    const feature = GATED_QUESTION_FEATURES[kind]
+    if (!feature || !unlockedFeatures) return false
+    return unlockedFeatures[feature] !== true
+  }
+
   function setKind(kind: WizardQuestionKind) {
+    if (isKindLocked(kind)) return
     const updated = { ...question, kind }
     if (NO_OPTIONS_KINDS.has(kind)) {
       updated.options = []
@@ -78,22 +98,40 @@ export function QuestionEditor({
 
       {/* Kind selector */}
       <div className="flex gap-2 flex-wrap">
-        {(['poll', 'multi_select', 'ranking', 'upvote', 'open', 'word_cloud', 'likert', 'slider'] as WizardQuestionKind[]).map((k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setKind(k)}
-            className={[
-              'px-3 py-1 rounded-pill text-caption font-medium border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500',
-              question.kind === k
-                ? 'bg-teal-50 dark:bg-teal-500/10 border-teal-400 dark:border-teal-400 text-teal-700 dark:text-teal-300'
-                : 'border-pulse-300 dark:border-[#2A3858] text-pulse-600 dark:text-[#A8B3CC] hover:border-teal-300',
-            ].join(' ')}
-          >
-            {kindLabel(k)}
-          </button>
-        ))}
+        {(['poll', 'multi_select', 'ranking', 'upvote', 'open', 'word_cloud', 'likert', 'slider'] as WizardQuestionKind[]).map((k) => {
+          const locked = isKindLocked(k)
+          return (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setKind(k)}
+              disabled={locked}
+              aria-disabled={locked}
+              title={locked ? t('kindLockedHint') : undefined}
+              className={[
+                'inline-flex items-center gap-1 px-3 py-1 rounded-pill text-caption font-medium border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500',
+                locked
+                  ? 'border-pulse-200 dark:border-[#2A3858] text-pulse-400 dark:text-[#6B7A99] opacity-70 cursor-not-allowed'
+                  : question.kind === k
+                    ? 'bg-teal-50 dark:bg-teal-500/10 border-teal-400 dark:border-teal-400 text-teal-700 dark:text-teal-300'
+                    : 'border-pulse-300 dark:border-[#2A3858] text-pulse-600 dark:text-[#A8B3CC] hover:border-teal-300',
+              ].join(' ')}
+            >
+              {locked && <Lock size={12} aria-hidden="true" />}
+              {kindLabel(k)}
+              {locked && <span className="sr-only"> — {t('kindLocked')}</span>}
+            </button>
+          )
+        })}
       </div>
+      {isKindLocked(question.kind) && (
+        <p className="text-caption text-amber-600 dark:text-amber-400">
+          {t('kindLockedHint')}{' '}
+          <Link to="/pricing" className="underline hover:text-teal-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded">
+            {t('kindLocked')}
+          </Link>
+        </p>
+      )}
 
       {/* Prompt */}
       <textarea

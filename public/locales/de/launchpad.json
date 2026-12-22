@@ -57,5 +57,15 @@
   "status_energizing": "Aufwärmphase",
   "move_up": "Nach oben verschieben",
   "move_down": "Nach unten verschieben",
-  "energizers_load_error": "Energizer konnten nicht geladen werden. Zum erneuten Versuch aktualisieren."
+  "energizers_load_error": "Energizer konnten nicht geladen werden. Zum erneuten Versuch aktualisieren.",
+  "kind.poll": "Umfrage",
+  "kind.ranking": "Ranking",
+  "kind.open": "Offen",
+  "kind.consent": "Zustimmung",
+  "kind.multi_select": "Mehrfachauswahl",
+  "kind.likert": "Likert",
+  "kind.upvote": "Upvote",
+  "kind.word_cloud": "Wortwolke",
+  "kind.slider": "Schieberegler",
+  "kind.reaction": "Reaktion"
 }

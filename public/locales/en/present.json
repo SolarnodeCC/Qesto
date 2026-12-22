@@ -132,5 +132,7 @@
   "connection.failed": "Connection lost",
   "anonymity_full": "Full anonymity",
   "anonymity_partial": "Partial anonymity",
-  "anonymity_zero_knowledge": "Zero-knowledge anonymity"
+  "anonymity_zero_knowledge": "Zero-knowledge anonymity",
+  "resultsAvailableWhenClosed": "Results available when you close",
+  "progressAria": "Question {{current}} of {{total}}"
 }

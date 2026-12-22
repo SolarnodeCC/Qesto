@@ -197,7 +197,11 @@ export function mountSessionCrudRoutes(app: Hono<{ Bindings: Env; Variables: Ses
       )
       .bind(user.sub)
       .all<SessionRow>()
-    return c.json({ ok: true, data: { sessions: results ?? [] }, trace_id: c.get('trace_id') })
+    return c.json(
+      { ok: true, data: { sessions: results ?? [] }, trace_id: c.get('trace_id') },
+      200,
+      { 'Cache-Control': 'private, no-store' },
+    )
   })
 
   // GET /api/sessions/:id

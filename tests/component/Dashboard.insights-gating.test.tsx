@@ -87,6 +87,7 @@ vi.mock('../../src/i18n', () => ({
       key,
     )
   },
+  getCurrentLanguage: () => 'en',
 }))
 
 vi.mock('../../src/layouts/AppShellLayout', () => ({

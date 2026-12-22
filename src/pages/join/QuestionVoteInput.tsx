@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from 'react'
 import { Check, ThumbsUp } from 'lucide-react'
 import { useT } from '../../i18n'
 import { inputHint } from '../../ui/input-hint'
@@ -136,44 +137,20 @@ export function QuestionVoteInput({
     )
   }
 
-  /* ── Multi-choice ──────────────────────────────────────────────── */
+  /* ── Multi-choice (toggle + Submit) ─────────────────────────────── */
   if (qk === 'multi_select') {
+    // Remount on option-set change so pending selection resets without an effect.
+    const optionKey = options.map((o) => o.id).join(',')
     return (
-      <ul className="space-y-2" role="list">
-        {options.map((o) => {
-          const selected = myVotes.includes(o.id)
-          return (
-            <li key={o.id}>
-              <button
-                type="button"
-                onClick={() => !selected && canVote && onVote(o.id)}
-                disabled={selected || !canVote}
-                aria-pressed={selected}
-                className={concatClasses(
-                  'w-full text-left rounded-lg border px-4 py-3.5 font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2',
-                  selected
-                    ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/30 text-teal-800 dark:text-teal-300'
-                    : 'border-pulse-200 dark:border-[var(--color-border)] bg-white dark:bg-[var(--color-surface-elevated)] text-pulse-900 dark:text-[var(--text-primary)] hover:border-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 active:scale-[0.99]',
-                  !canVote && 'opacity-50 cursor-not-allowed',
-                )}
-              >
-                <span className="flex items-center gap-3">
-                  <span
-                    className={concatClasses(
-                      'flex-shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-colors',
-                      selected ? 'border-teal-500 bg-teal-500' : 'border-pulse-300',
-                    )}
-                    aria-hidden="true"
-                  >
-                    {selected && <Check size={10} stroke="white" strokeWidth={3} aria-hidden="true" />}
-                  </span>
-                  {o.label}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <MultiSelectVoteInput
+        key={optionKey}
+        options={options}
+        hasVoted={hasVoted}
+        canVote={canVote}
+        onVote={onVote}
+        voteRecordedLabel={t('vote_recorded')}
+        submitLabel={t('submit')}
+      />
     )
   }
 
@@ -259,5 +236,91 @@ export function QuestionVoteInput({
         )
       })}
     </ul>
+  )
+}
+
+/** Multi-select: toggle options locally, then Submit once (#1084). */
+function MultiSelectVoteInput({
+  options,
+  hasVoted,
+  canVote,
+  onVote,
+  voteRecordedLabel,
+  submitLabel,
+}: {
+  options: LivePollOption[]
+  hasVoted: boolean
+  canVote: boolean
+  onVote: (optionId: string) => void
+  voteRecordedLabel: string
+  submitLabel: string
+}) {
+  const [pending, setPending] = useState<string[]>([])
+
+  if (hasVoted) {
+    return (
+      <p role="status" aria-live="polite" className="flex items-center gap-2 text-sm font-medium text-teal-700 dark:text-teal-400">
+        <Check size={16} aria-hidden="true" />
+        {voteRecordedLabel}
+      </p>
+    )
+  }
+
+  function toggle(id: string) {
+    if (!canVote) return
+    setPending((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!canVote || pending.length === 0) return
+    for (const id of pending) onVote(id)
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <ul className="space-y-2" role="list">
+        {options.map((o) => {
+          const selected = pending.includes(o.id)
+          return (
+            <li key={o.id}>
+              <button
+                type="button"
+                onClick={() => toggle(o.id)}
+                disabled={!canVote}
+                aria-pressed={selected}
+                className={concatClasses(
+                  'w-full text-left rounded-lg border px-4 py-3.5 font-medium transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2',
+                  selected
+                    ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/30 text-teal-800 dark:text-teal-300'
+                    : 'border-pulse-200 dark:border-[var(--color-border)] bg-white dark:bg-[var(--color-surface-elevated)] text-pulse-900 dark:text-[var(--text-primary)] hover:border-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 active:scale-[0.99]',
+                  !canVote && 'opacity-50 cursor-not-allowed',
+                )}
+              >
+                <span className="flex items-center gap-3">
+                  <span
+                    className={concatClasses(
+                      'flex-shrink-0 w-6 h-6 rounded border-2 flex items-center justify-center transition-colors',
+                      selected ? 'border-teal-500 bg-teal-500' : 'border-pulse-300',
+                    )}
+                    aria-hidden="true"
+                  >
+                    {selected && <Check size={10} stroke="white" strokeWidth={3} aria-hidden="true" />}
+                  </span>
+                  {o.label}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <button
+        type="submit"
+        disabled={!canVote || pending.length === 0}
+        className="w-full min-h-11 rounded-xl bg-teal-600 text-white py-2.5 text-sm font-medium hover:brightness-110 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+      >
+        {submitLabel}
+      </button>
+    </form>
   )
 }

@@ -16,6 +16,8 @@ export interface QuotaUsage {
       consentMode: boolean
       rankingQuestions: boolean
       samlSso: boolean
+      liveReactions?: boolean
+      liveCaptions?: boolean
     }
   }
   usage: {

@@ -65,7 +65,7 @@ export function InsightsSection({
               <p className="text-body-s text-violet-800 dark:text-violet-300 font-medium">{t('aiInsightsPlanRequired')}</p>
               <p className="text-body-s text-violet-700 dark:text-violet-400">{t('upgradeForInsights')}</p>
               <Link to="/pricing" className="inline-flex items-center gap-1.5 rounded-md bg-violet-600 text-white px-4 py-2 text-sm font-medium hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2">
-                View plans →
+                {t('viewPlans')}
               </Link>
             </div>
           ) : closedSessions.length === 0 ? (
