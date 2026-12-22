@@ -78,20 +78,21 @@ npx wrangler types   # or project equivalent — Env must include RateLimit bind
 
 | Var / secret | Default | Meaning |
 |---|---|---|
-| `ATOMIC_RATE_LIMIT_ENABLED` | `"false"` | When `"true"`, facade prefers Workers RL for Tier A profiles |
+| `ATOMIC_RATE_LIMIT_ENABLED` | `"true"` (prod) / `"false"` (`[env.dev]`) | When `"true"`, facade prefers Workers RL for Tier A/B profiles |
 
-Land bindings with flag **off**. Call sites must no-op safely if binding missing (local bootstrap).
+Production flag ON (#879). Local `[env.dev.vars]` keeps `"false"` (bindings may be unavailable under `wrangler dev --local`). Call sites must no-op safely if binding missing (local bootstrap).
 
 Fail-closed parity: existing `RATE_LIMIT_FAIL_CLOSED` continues to govern KV / missing-backend behaviour (SEC-RATELIMIT-01). Document whether binding errors fail open or closed in the facade PR; default match middleware (fail-open unless flag set).
 
 ## Rollout sequence
 
-1. **Merge Phase 1** — bindings + facade + tests; flag false in all envs.
-2. **Staging** — set `ATOMIC_RATE_LIMIT_ENABLED=true`; run burst script against API key route.
-3. **Prod canary** — enable for API key path only (code profile gate or env allowlist if needed).
-4. **Prod Tier A** — embed, join, webhook, public event, admin audit query.
-5. **Tier B** — dual-layer auth/AI (separate story; do not co-land with canary).
-6. **Cleanup** — remove Tier A KV counters after one quiet train.
+1. ~~**Merge Phase 1** — bindings + facade + tests; flag false in all envs.~~ ✅
+2. ~~**Staging** — set `ATOMIC_RATE_LIMIT_ENABLED=true`; run burst script against API key route.~~ ✅
+3. ~~**Prod canary** — enable for API key path only (code profile gate or env allowlist if needed).~~ ✅
+4. ~~**Prod Tier A** — embed, join, webhook, public event, admin audit query.~~ ✅ (code)
+5. ~~**Tier B** — dual-layer auth/AI.~~ ✅ (code)
+6. **Prod flag ON** — `ATOMIC_RATE_LIMIT_ENABLED=true` in `[vars]` (#879); `[env.dev]` stays false.
+7. **Cleanup** — remove Tier A KV counters after one quiet train (optional follow-up).
 
 ## Rollback
 
@@ -145,7 +146,7 @@ API_KEY=qesto_… npm run burst:api-key-rate-limit -- https://qesto.cc 150 50
 
 **Colo slack:** Workers RL is per-location. A single-region canary should see `okish ≲ 120` per minute for one key; multi-colo fan-out can exceed that in aggregate. Document observed `okish` / `limited429` in the canary PR.
 
-**Staging sequence:** deploy with flag false → dry-run bindings → set flag true on staging → run burst harness → compare AE `backend=workers_rl` hits → only then consider prod flag.
+**Staging sequence (completed):** deploy with flag false → dry-run bindings → set flag true on staging → run burst harness → compare AE `backend=workers_rl` hits → prod flag ON (#879).
 
 ## Local development
 
@@ -157,7 +158,7 @@ API_KEY=qesto_… npm run burst:api-key-rate-limit -- https://qesto.cc 150 50
 - [x] All registry rows present in wrangler for that env (default Worker config)
 - [x] `namespace_id` values match this runbook
 - [x] `Env` TypeScript includes optional `RL_*` bindings
-- [x] `ATOMIC_RATE_LIMIT_ENABLED` documented (default false)
+- [x] `ATOMIC_RATE_LIMIT_ENABLED` documented (prod `"true"`, `[env.dev]` `"false"`)
 - [x] AE `backend` / `profile` encoded in blob6 for rate-limit events
 - [ ] Rollback owner named in release train notes (operator)
 

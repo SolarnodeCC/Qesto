@@ -329,9 +329,9 @@ tegelijk, in plaats van per-token intrekking die het reset-pad niet kan enumerer
    bij een exception wordt alleen 503 teruggegeven als de vlag `RATE_LIMIT_FAIL_CLOSED`
    aan staat. Die vlag staat **niet** in `wrangler.toml`, dus `getFlag()` geeft `false`
    en de request gaat door. Een KV-storing schakelt daarmee álle rate limiting uit.
-2. **Niet atomair.** `ATOMIC_RATE_LIMIT_ENABLED = "false"` in
+2. **Niet atomair (op auditmoment).** `ATOMIC_RATE_LIMIT_ENABLED = "false"` stond toen in
    [`wrangler.toml`](../../../wrangler.toml), dus de Workers Rate Limiting-bindings
-   (`RL_AUTH_BURST` et al.) zijn inert. Het actieve pad is een KV read-modify-write —
+   (`RL_AUTH_BURST` et al.) waren inert. Het actieve pad was een KV read-modify-write —
    zie [`middleware/public-api-auth.ts:37-57`](../../../functions/api/middleware/public-api-auth.ts):
    ```ts
    const count = Number((await rlKv.get(rlKey)) ?? '0')
@@ -354,8 +354,8 @@ onbevoegde aanvaller dwingt de Worker tot zwaar cryptografisch werk per request.
 
 **Aanbevolen fix.**
 - Zet `RATE_LIMIT_FAIL_CLOSED = "true"` in `wrangler.toml` — op auth-routes hoort
-  fail-closed het standaardgedrag te zijn, niet een vlag.
-- Rond WS-2 af en zet `ATOMIC_RATE_LIMIT_ENABLED = "true"`; de bindings staan al klaar.
+  fail-closed het standaardgedrag te zijn, niet een vlag. ✅
+- Rond WS-2 af en zet `ATOMIC_RATE_LIMIT_ENABLED = "true"`; de bindings staan al klaar. ✅ (#879)
 - Voeg naast de IP-sleutel een account-sleutel toe (bestaat al op `/password/login`)
   en overweeg een Turnstile-challenge na *n* mislukte pogingen.
 

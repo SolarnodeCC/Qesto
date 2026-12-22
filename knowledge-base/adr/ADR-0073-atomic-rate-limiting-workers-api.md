@@ -178,7 +178,7 @@ async function atomicLimit(env, profile: RateLimitProfile, key: string): Promise
 ```
 
 - **Profiles** are a typed registry (not scattered literals) mapping to binding name + optional KV fallback profile.
-- **Feature flag** `ATOMIC_RATE_LIMIT_ENABLED` (default off until canary): when off → existing KV path only.
+- **Feature flag** `ATOMIC_RATE_LIMIT_ENABLED` (production **on** as of #879; `[env.dev]` off): when off → existing KV path only.
 - **Missing binding** (local/bootstrap): behave like today’s unbound KV — allow, or fail-closed if `RATE_LIMIT_FAIL_CLOSED`.
 - **Middleware** (`middleware/rate-limit.ts`) and **lib** (`lib/rate-limit.ts`) call the facade; do not fork two semantics.
 

@@ -40,7 +40,7 @@ relates_to:
 | No raw API key in AE | `actor=key:<id>` only; tests assert raw key absent |
 | Dual-write on Workers RL allow | `dualWriteLegacyKv` for canary comparison |
 
-**Production flag:** remains `ATOMIC_RATE_LIMIT_ENABLED=false` in `wrangler.toml`. Operator enables on staging → burst harness → prod. Code path is complete; live colo burst proof is an ops step post-deploy.
+**Production flag:** `ATOMIC_RATE_LIMIT_ENABLED=true` in `wrangler.toml` `[vars]` (#879). `[env.dev.vars]` keeps `"false"` for local wrangler. Rollback: flip flag off and redeploy — legacy KV path remains.
 
 ## Tests
 
