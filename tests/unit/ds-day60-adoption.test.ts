@@ -9,7 +9,9 @@ const waiting = readFileSync('src/pages/join/WaitingScreen.tsx', 'utf8')
 const joinPage = readFileSync('src/pages/JoinPage.tsx', 'utf8')
 const hero = readFileSync('src/pages/dashboard/HeroSection.tsx', 'utf8')
 const joinCode = readFileSync('src/components/launchpad/JoinCodePanel.tsx', 'utf8')
-const present = readFileSync('src/pages/Present.tsx', 'utf8')
+const present =
+  readFileSync('src/pages/Present.tsx', 'utf8') +
+  readFileSync('src/pages/present/PresentInner.tsx', 'utf8')
 const wizard = readFileSync('src/components/SessionWizard.tsx', 'utf8')
 const recent = readFileSync('src/pages/dashboard/RecentSessionsSection.tsx', 'utf8')
 

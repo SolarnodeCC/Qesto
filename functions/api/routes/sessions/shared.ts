@@ -1,33 +1,19 @@
 // CODE-SPLIT-01 — shared session route helpers.
-import { checkInsightsAllowed } from '../../lib/insights-guards'
-import { fetchSessionAIGovernanceForOwner } from '../../lib/session-repository'
 import { ulid } from '../../lib/ulid'
 import { writeEvent } from '../../lib/observability'
-import { readKvText, writeKvJson } from '../../lib/kv'
 import type { AuthVariables } from '../../middleware/auth'
 import type { PlanVariables } from '../../middleware/plan'
 import { denyFeature, featureAllowed, questionKindFeature } from '../../lib/entitlements'
 import { validateKvJson, PollOptionArraySchema } from '../../lib/protocol-schemas'
 import type { PollQuestionInput } from '../../lib/domain-schemas'
-import { extractThemes, INSIGHTS_MODEL, type InsightTheme } from '../../lib/ai-insights'
-import { upsertInsightsSessionVector } from '../../lib/insights-vectorize'
-import { upsertInsightsDaily } from '../../lib/team-insights'
-import {
-  toInsightsInput,
-  type SessionBundle,
-  type QuestionBreakdown,
-} from '../../lib/session-bundle'
 import type { LiveQuestion } from '../../realtime'
 import type { Env, PlanQuotas, PlanTier, Question, Session } from '../../types'
 import type { Team } from '../teams'
 import { effectiveTeamPermissionsForUser, type Permission } from '../../lib/authz'
 import { readKvJson } from '../../lib/kv'
 import { teamDocumentKey } from '../../lib/kv-keys'
-import { INSIGHTS_SHARED_CACHE_TTL_SECONDS } from '../../lib/constants'
-import { CachedThemeLabelsSchema, decodeKvJson } from '../../lib/boundary-decode'
-import { ignoreSchemaPatchError, logBestEffort, logEvent } from '../../lib/log'
+import { ignoreSchemaPatchError, logEvent } from '../../lib/log'
 import { ensureTownhallSchema } from '../../lib/session-schema-repair'
-import { effectivePlan } from '../../lib/free-access'
 
 export type SessionVars = AuthVariables & PlanVariables
 export type SessionRow = Session & { team_id: string | null }
@@ -353,304 +339,14 @@ export function questionToLive(q: Question): LiveQuestion {
 // Worker failed to deploy). This is a *deterministic* infrastructure failure —
 // every session/mode fails identically and no retry can help — so it must be
 // surfaced distinctly instead of masquerading as a transient `TypeError`.
-export class DOBindingUnavailableError extends Error {
-  readonly binding = 'SESSION_ROOM'
-  constructor() {
-    super('SESSION_ROOM Durable Object binding is not available in this runtime')
-    this.name = 'DOBindingUnavailableError'
-  }
-}
 
-// True for failures that will recur identically on every attempt — retrying is
-// pointless and only prolongs the outage for the user. A missing binding is the
-// canonical case; classifying it here keeps the retry/response logic in one place.
-export function isDeterministicDOFailure(err: unknown): boolean {
-  return err instanceof DOBindingUnavailableError
-}
-
-export async function getSessionRoomStub(env: Env, sessionId: string): Promise<DurableObjectStub> {
-  // Guard the binding before touching it: if SESSION_ROOM is unwired,
-  // `env.SESSION_ROOM.idFromName` is a bare `TypeError` buried inside
-  // `do.stub_fetch_rejected`. Detecting it here yields an actionable,
-  // greppable signal (`do.binding_unavailable`) and a typed, non-retryable error.
-  if (typeof env.SESSION_ROOM?.idFromName !== 'function') {
-    throw new DOBindingUnavailableError()
-  }
-  const id = env.SESSION_ROOM.idFromName(sessionId)
-  return env.SESSION_ROOM.get(id)
-}
-
-// Classifies a stub.fetch rejection for structured logging. Cloudflare DO
-// exceptions carry `retryable` (request confirmed NOT delivered — safe to
-// retry regardless of idempotency) and `overloaded` flags.
-export function describeDOError(err: unknown): {
-  errorClass: string
-  errorMessage: string
-  retryable: boolean
-  overloaded: boolean
-  stack?: string
-} {
-  return {
-    errorClass: err instanceof Error ? err.name : 'UnknownError',
-    errorMessage: err instanceof Error ? err.message : String(err),
-    retryable: (err as { retryable?: boolean })?.retryable === true,
-    overloaded: (err as { overloaded?: boolean })?.overloaded === true,
-    ...(err instanceof Error && err.stack ? { stack: err.stack } : {}),
-  }
-}
-
-// Single choke point for SessionRoom DO fetches. A rejection here used to
-// surface to the caller as an opaque "Session room unavailable" with no
-// diagnostics; now every rejection is logged with class/message/retryable,
-// and rejections Cloudflare marks `retryable` (guaranteed undelivered) get
-// exactly one retry on a fresh stub, per CF guidance.
-export async function fetchDO(env: Env, sessionId: string, path: string, init: RequestInit): Promise<Response> {
-  const url = `https://do.internal${path}`
-  try {
-    const room = await getSessionRoomStub(env, sessionId)
-    return await room.fetch(url, init)
-  } catch (err) {
-    // A missing DO binding is deterministic and infrastructural — log it under a
-    // distinct, greppable event so it is not lost among transient stub blips, and
-    // never retry (a fresh stub cannot conjure a binding that isn't wired up).
-    if (isDeterministicDOFailure(err)) {
-      logEvent({ event: 'do.binding_unavailable', session_id: sessionId, path, ...describeDOError(err) })
-      throw err
-    }
-    const info = describeDOError(err)
-    logEvent({ event: 'do.stub_fetch_rejected', session_id: sessionId, path, attempt: 1, ...info })
-    if (!info.retryable) throw err
-    try {
-      const room = await getSessionRoomStub(env, sessionId)
-      const res = await room.fetch(url, init)
-      logEvent({ event: 'do.stub_fetch_retry_success', session_id: sessionId, path })
-      return res
-    } catch (err2) {
-      logEvent({ event: 'do.stub_fetch_rejected', session_id: sessionId, path, attempt: 2, ...describeDOError(err2) })
-      throw err2
-    }
-  }
-}
-
-export async function postDO(env: Env, sessionId: string, path: string, body?: unknown): Promise<Response> {
-  // Stringify before any fetch so a serialisation throw happens once, up
-  // front, and is classed by the caller's catch instead of aborting a retry.
-  const init: RequestInit = {
-    method: 'POST',
-    ...(body !== undefined
-      ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
-      : {}),
-  }
-  return fetchDO(env, sessionId, path, init)
-}
-
-// Best-effort background insight generation triggered on session close.
-// Runs via waitUntil so it never delays the close response.
-// Only fires for team-plan users (cross-session intelligence is Team-tier, ADR-0045).
-//
-// INSIGHTS-02 (ADR-0045 Tier-1):
-//   - ZK guard: zero-knowledge sessions never contribute to any cross-session store.
-//   - Writes the per-session aggregate to `insights_daily` (team_id + embedding_ref),
-//     idempotently (UNIQUE(session_id, day)).
-//   - Upserts the session embedding with `team_id` metadata for later clustering.
-//   - Emits `insight.aggregated` so the rollup cron / KPIs can observe coverage.
-export async function precomputeInsights(
-  env: Env,
-  sessionId: string,
-  sessionTitle: string,
-  ownerId: string,
-  opts: {
-    anonymity?: string | null
-    teamId?: string | null
-    plan?: PlanTier | undefined
-    traceId?: string | undefined
-  } = {},
-): Promise<void> {
-  const MODEL = INSIGHTS_MODEL
-  const cacheKey = `insights:${sessionId}`
-
-  // ZK exclusion at the write boundary (ADR-0045 §4) — defence in depth, not a
-  // query-time filter that can be forgotten. ZK sessions are structurally absent
-  // from insights_daily, the vector metadata, and therefore every rollup.
-  if (opts.anonymity === 'zero_knowledge') {
-    logEvent({ event: 'insights.precompute.zk_skip', sessionId })
-    return
-  }
-
-  // REV-06 consent: AI-generated sessions need a recorded consent timestamp
-  // before ANY AI summarisation — the request-time routes enforce this, and the
-  // close-time precompute must too. Unknown governance state fails closed.
-  try {
-    const gov = await fetchSessionAIGovernanceForOwner(env.DB, sessionId, ownerId)
-    const guard = checkInsightsAllowed({
-      anonymity: gov?.anonymity ?? opts.anonymity ?? null,
-      ai_generated: gov?.ai_generated ?? null,
-      ai_consent_at: gov?.ai_consent_at ?? null,
-    })
-    if (!guard.allowed) {
-      logEvent({ event: 'insights.precompute.governance_skip', sessionId, reason: guard.code })
-      return
-    }
-  } catch (err) {
-    logBestEffort(err, { traceId: opts.traceId ?? 'precompute', route: 'insights.precompute', operation: 'd1.read', reason: 'governance_lookup_failed_skip' })
-    return
-  }
-
-  // Team-tier gate. This runs off a request, so `planMiddleware` never touched
-  // it — ADR-0074's promo override has to be applied at the read or the
-  // precompute keeps silently skipping every account during the window.
-  const userRow = await env.DB.prepare(`SELECT plan FROM users WHERE id = ?1`)
-    .bind(ownerId)
-    .first<{ plan: string }>()
-  const storedPlan: PlanTier = isPlanTier(userRow?.plan) ? userRow.plan : 'free'
-  if (effectivePlan(env, storedPlan) !== 'team') return
-
-  // Collect open-ended responses
-  const openRows = await env.DB.prepare(
-    `SELECT v.option_id AS text
-       FROM votes v
-       JOIN questions q ON q.id = v.question_id
-      WHERE v.session_id = ?1 AND q.kind = 'open'
-      ORDER BY v.submitted_at ASC
-      LIMIT 500`,
-  )
-    .bind(sessionId)
-    .all<{ text: string }>()
-  const openResponses = (openRows.results ?? []).map((r) => r.text).filter(Boolean)
-
-  // Collect poll/ranking/consent breakdowns
-  const qRows = await env.DB.prepare(
-    `SELECT id, prompt, kind, options_json
-       FROM questions
-      WHERE session_id = ?1
-        AND kind IN ('poll', 'ranking', 'consent')
-      ORDER BY position`,
-  )
-    .bind(sessionId)
-    .all<{ id: string; prompt: string; kind: string; options_json: string }>()
-
-  const pollBreakdown: QuestionBreakdown[] = []
-  for (const q of qRows.results ?? []) {
-    const voteRows = await env.DB.prepare(
-      `SELECT option_id, COUNT(*) AS votes FROM votes WHERE question_id = ?1 GROUP BY option_id`,
-    )
-      .bind(q.id)
-      .all<{ option_id: string; votes: number }>()
-
-    let options: { id: string; label: string }[] = []
-    options = validateKvJson(q.options_json, PollOptionArraySchema) ?? []
-
-    pollBreakdown.push({
-      questionId: q.id,
-      prompt: q.prompt,
-      kind: q.kind as QuestionBreakdown['kind'],
-      options: options.map((o) => ({
-        label: o.label,
-        votes: voteRows.results?.find((v) => v.option_id === o.id)?.votes ?? 0,
-      })),
-    })
-  }
-
-  const bundle: SessionBundle = {
-    sessionId,
-    sessionTitle,
-    closedAt: Date.now(),
-    openResponses,
-    pollBreakdown,
-    similarSessionTitles: [], // skip Vectorize in background job to reduce latency
-  }
-
-  const input = toInsightsInput(bundle)
-  if (input.openResponses.length === 0 && !input.pollBreakdown?.length) return
-
-  // Reuse a previously-cached analysis (e.g. the host ran analyze before close) to
-  // avoid a duplicate AI call; otherwise distil themes now and cache them.
-  let themes: InsightTheme[]
-  const cached = await readKvText(env.DECISIONS_KV, cacheKey)
-  const cachedLabels = cached ? parseCachedThemeLabels(cached) : null
-  if (cachedLabels && cachedLabels.length > 0) {
-    themes = cachedLabels.map((theme) => ({ theme, count: 0, examples: [] }))
-  } else {
-    const result = await extractThemes(env.AI, input, MODEL)
-    themes = result.themes
-    const payload = {
-      session_id: sessionId,
-      generated_at: Date.now(),
-      model: MODEL,
-      themes: themes.map((t) => t.theme),
-      follow_ups: [] as string[],
-    }
-    await writeKvJson(env.DECISIONS_KV, cacheKey, payload, { expirationTtl: INSIGHTS_SHARED_CACHE_TTL_SECONDS })
-  }
-
-  const nVotes =
-    openResponses.length +
-    pollBreakdown.reduce((sum, q) => sum + q.options.reduce((s, o) => s + o.votes, 0), 0)
-  // Cheap, monotonic confidence proxy: more contributing responses → higher
-  // confidence, clamped to [0, 1]. Zero when nothing distilled.
-  const confidence = themes.length > 0 ? Math.min(1, Math.round((nVotes / 25) * 100) / 100) : 0
-
-  // Upsert the session embedding tagged with team metadata (ADR-0045 §2) so the
-  // Tier-2 cron can cluster recurring topics. Best-effort: a Vectorize failure
-  // must not drop the insights_daily write.
-  let embeddingRef = false
-  try {
-    embeddingRef = await upsertInsightsSessionVector(
-      { AI: env.AI, DECISIONS_VECTORIZE: env.DECISIONS_VECTORIZE },
-      {
-        sessionId,
-        sessionTitle,
-        themeCount: themes.length,
-        teamId: opts.teamId ?? null,
-        closedAt: bundle.closedAt,
-      },
-    )
-  } catch (vecErr) {
-    logEvent({ event: 'insights.precompute.vectorize_skip', sessionId, error: String(vecErr) })
-  }
-
-  // Persist the per-session aggregate. Idempotent on (session_id, day).
-  await upsertInsightsDaily(env.DB, {
-    id: ulid(),
-    session_id: sessionId,
-    team_id: opts.teamId ?? null,
-    day: new Date(bundle.closedAt).toISOString().slice(0, 10),
-    themes_json: JSON.stringify(themes),
-    confidence,
-    n_votes: nVotes,
-    embedding_ref: embeddingRef,
-    computed_at: Date.now(),
-  })
-
-  writeEvent(env.METRICS_AE, {
-    name: 'insight.aggregated',
-    sessionId,
-    teamId: opts.teamId ?? undefined,
-    plan: opts.plan,
-    count: themes.length,
-    value: confidence,
-    traceId: opts.traceId,
-  })
-
-  logEvent({ event: 'insights.precompute.ok', sessionId, theme_count: themes.length, embedding_ref: embeddingRef })
-}
-
-function isPlanTier(value: unknown): value is PlanTier {
-  return value === 'free' || value === 'starter' || value === 'team'
-}
-
-/** Extract theme labels from a cached precompute/analyze payload (`{ themes: string[] }`). */
-function parseCachedThemeLabels(raw: string): string[] | null {
-  const parsed = decodeKvJson(raw, CachedThemeLabelsSchema)
-  return parsed?.themes ?? null
-}
-
-// SHA-256 hex of the grounding text — used to detect repeated refines and
-// short-circuit with cached results.
-export async function hashGrounding(text: string): Promise<string> {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-  return Array.from(new Uint8Array(buf))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('')
-}
-
+export {
+  DOBindingUnavailableError,
+  isDeterministicDOFailure,
+  getSessionRoom,
+  getSessionRoomStub,
+  describeDOError,
+  fetchDO,
+  postDO,
+} from './session-do'
+export { precomputeInsights, hashGrounding } from './session-insights'

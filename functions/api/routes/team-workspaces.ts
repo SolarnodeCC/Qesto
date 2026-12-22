@@ -3,7 +3,6 @@
  */
 import { Hono } from 'hono'
 import { errorResponse } from '../lib/error-handler'
-import { z } from 'zod'
 import { authMiddleware, type AuthVariables } from '../middleware/auth'
 import { planMiddleware, type PlanVariables } from '../middleware/plan'
 import { requireFeature } from '../middleware/feature-gate'
@@ -49,77 +48,18 @@ import {
 import type { Team } from './teams'
 import type { Env } from '../types'
 import type { ParentApp } from './parent-app'
+import {
+  ActionsPatchSchema,
+  TrendsQuerySchema,
+  WORKSPACE_REFRESH_DEBOUNCE_MS,
+  WorkspaceCreateSchema,
+  WorkspaceKindQuerySchema,
+  WorkspacePatchSchema,
+  loadWorkspaceRow,
+  mapWorkspace,
+} from './team-workspaces-helpers'
 
 type Vars = AuthVariables & PlanVariables
-
-const WorkspaceKindSchema = z.enum(['retro', 'ideate', 'event'])
-const WorkspaceCadenceSchema = z.enum(['weekly', 'biweekly', 'sprint', 'manual'])
-
-/** On-demand /refresh debounce window (ADR-0048 §4) — skip recompute if fresher. */
-const WORKSPACE_REFRESH_DEBOUNCE_MS = 60_000
-
-const WorkspaceCreateSchema = z.object({
-  kind: WorkspaceKindSchema,
-  title: z.string().trim().min(1).max(120),
-  templateJson: z.record(z.string(), z.unknown()).optional(),
-  cadence: WorkspaceCadenceSchema.optional(),
-  retentionDays: z.number().int().min(7).max(3650).optional(),
-})
-
-const WorkspacePatchSchema = z.object({
-  title: z.string().trim().min(1).max(120).optional(),
-  templateJson: z.record(z.string(), z.unknown()).optional(),
-  cadence: WorkspaceCadenceSchema.nullable().optional(),
-  retentionDays: z.number().int().min(7).max(3650).nullable().optional(),
-  archived: z.boolean().optional(),
-})
-
-const WorkspaceKindQuerySchema = z.object({
-  kind: WorkspaceKindSchema.optional(),
-})
-
-const ActionsPatchSchema = z.object({
-  items: z.array(
-    z.object({
-      id: z.string().optional(),
-      text: z.string().trim().min(1).max(500),
-      status: z.enum(['open', 'resolved']),
-    }),
-  ),
-})
-
-const TrendsQuerySchema = z.object({
-  window: z.enum(['30d', '90d', '180d']).default('90d'),
-  kind: z.enum(['participation', 'team_health']).default('participation'),
-})
-
-function mapWorkspace(row: WorkspaceRow) {
-  return {
-    id: row.id,
-    teamId: row.team_id,
-    kind: row.kind,
-    title: row.title,
-    template: JSON.parse(row.template_json || '{}'),
-    cadence: row.cadence,
-    retentionDays: row.retention_days,
-    lastInstanceAt: row.last_instance_at,
-    archivedAt: row.archived_at,
-    createdBy: row.created_by,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  }
-}
-
-async function loadWorkspaceRow(db: D1Database, wsId: string, teamId: string): Promise<WorkspaceRow | null> {
-  return db
-    .prepare(
-      `SELECT id, team_id, kind, title, template_json, cadence, retention_days, last_instance_at, archived_at,
-              created_by, created_at, updated_at
-         FROM workspaces WHERE id = ?1 AND team_id = ?2`,
-    )
-    .bind(wsId, teamId)
-    .first<WorkspaceRow>()
-}
 
 export function mountTeamWorkspaceRoutes(parent: ParentApp) {
   const app = new Hono<{ Bindings: Env; Variables: Vars }>()

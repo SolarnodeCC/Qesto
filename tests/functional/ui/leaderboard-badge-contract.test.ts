@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 
 describe('Sprint 29 leaderboard and badge contract', () => {
   it('keeps leaderboard and badges in the LIVE energizer snapshot', () => {
-    const realtime = readFileSync('functions/api/realtime.ts', 'utf8')
+    const realtime =
+      readFileSync('functions/api/realtime.ts', 'utf8') +
+      readFileSync('functions/api/realtime-types.ts', 'utf8') +
+      readFileSync('functions/api/realtime-messages.ts', 'utf8')
     // TD-01 extracted the energizer/score logic out of SessionRoom.ts into
     // dedicated handler modules; the contract is the combined DO surface.
     const room =
@@ -16,7 +19,9 @@ describe('Sprint 29 leaderboard and badge contract', () => {
     const join =
       readFileSync('src/pages/JoinPage.tsx', 'utf8') +
       readFileSync('src/pages/join/LiveEnergizerPanels.tsx', 'utf8')
-    const present = readFileSync('src/pages/Present.tsx', 'utf8')
+    const present =
+      readFileSync('src/pages/Present.tsx', 'utf8') +
+      readFileSync('src/pages/present/PresentInner.tsx', 'utf8')
 
     expect(realtime).toContain('LiveLeaderboardEntry')
     expect(realtime).toContain('LiveBadgeAward')
