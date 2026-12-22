@@ -6,7 +6,6 @@
  * Previously inlined in SessionRoom.ts — extracted as part of TD-01 refactor.
  * See TECH_DEBT_AUDIT_2026-05.md TD-01.
  */
-
 import type { Env } from '../types'
 import type { LiveEnergizerState } from '../realtime'
 import { serverMsg, errorMessage } from './session-room-messages'
@@ -29,34 +28,28 @@ import {
   tallyOptionCounts,
 } from './session-room-energizer'
 import { BROADCAST_DEBOUNCE_MS } from './session-room-types'
-
 const K_ACTIVE_ENERGIZER = 'active_energizer'
 const K_ENERGIZER_ACTIVATED_AT = 'energizer:activated_at'
 const ENERGIZER_TIMEOUT_MS = 5 * 60_000
-
 type Meta = {
   sessionId: string
   teamId?: string
   plan?: string
   leaderboardDisplay?: 'names' | 'aliases' | 'hidden'
 }
-
 export class EnergizerHandler {
   constructor(
     private readonly ctx: DurableContextLike,
     private readonly env: Env,
     private readonly scheduleAlarm: (targetMs: number) => Promise<void>,
   ) {}
-
   private async getMeta(): Promise<Meta | null> {
     return (await this.ctx.storage.get<Meta>('meta')) ?? null
   }
-
   // Answer bursts mark the broadcast dirty and let the debounced alarm fan the
   // state out (mirrors the vote flow's resultsDirty pattern) instead of
   // re-broadcasting the full room state once per answer.
   private broadcastDirty = false
-
   private async broadcastEnergizer(energizer: LiveEnergizerState | null): Promise<void> {
     const timestamp = Date.now()
     for (const ws of this.ctx.getWebSockets()) {
@@ -72,12 +65,10 @@ export class EnergizerHandler {
       try { ws.send(msg) } catch { /* ignore */ }
     }
   }
-
   private async scheduleAnswerBroadcast(): Promise<void> {
     this.broadcastDirty = true
     await this.scheduleAlarm(Date.now() + BROADCAST_DEBOUNCE_MS)
   }
-
   /** Called from the DO alarm: fan out the latest state if an answer marked it dirty. */
   async flushPendingBroadcast(): Promise<void> {
     if (!this.broadcastDirty) return
@@ -85,12 +76,10 @@ export class EnergizerHandler {
     const active = (await this.ctx.storage.get<LiveEnergizerState>(K_ACTIVE_ENERGIZER)) ?? null
     if (active) await this.broadcastEnergizer(active)
   }
-
   canActivateEnergizer(att: Attachment): boolean {
     if (att.role !== 'presenter') return false
     return att.permissions === undefined || att.permissions.includes('energizer:activate')
   }
-
   async emitMetric(
     name: string,
     energizerId: string | undefined,
@@ -106,7 +95,6 @@ export class EnergizerHandler {
       traceId: energizerId,
     })
   }
-
   async recordAudit(
     action: string,
     att: Attachment,
@@ -132,9 +120,7 @@ export class EnergizerHandler {
       // Best-effort audit from realtime path; never break LIVE traffic.
     }
   }
-
   // ── handleEnergizerActivate ───────────────────────────────────────────────
-
   async handleActivate(ws: WebSocket, att: Attachment, energizer: LiveEnergizerState): Promise<void> {
     if (att.role !== 'presenter') {
       ws.send(errorMessage('forbidden', 'Only presenter can activate energizers'))
@@ -172,9 +158,7 @@ export class EnergizerHandler {
     await this.recordAudit('ws.energizer_activated', att, active)
     await this.broadcastEnergizer(active)
   }
-
   // ── handleEnergizerAnswer ─────────────────────────────────────────────────
-
   async handleAnswer(ws: WebSocket, att: Attachment, data: { energizerId?: string; value?: string }): Promise<void> {
     if (flagOff(this.env, 'LIVE_ENERGIZERS_ENABLED')) {
       ws.send(errorMessage('feature_disabled', 'LIVE energizers are not enabled'))
@@ -211,7 +195,6 @@ export class EnergizerHandler {
     }
     await this.handleQuickFingerAnswer(ws, att, active, data.value)
   }
-
   // emoji_poll / word_cloud: no answer key, one answer per voter, replaceable
   // (mirrors the REST plane's ON CONFLICT upsert semantics). Participants read
   // the aggregate `optionCounts`; raw answers stay redacted to their own.
@@ -244,7 +227,6 @@ export class EnergizerHandler {
     await this.recordAudit('ws.energizer_answered', att, answered, { answer_count: answers.length })
     await this.scheduleAnswerBroadcast()
   }
-
   private async handleTournamentAnswer(
     ws: WebSocket,
     att: Attachment,
@@ -285,7 +267,6 @@ export class EnergizerHandler {
     await this.scheduleAnswerBroadcast()
     await this.emitMetric('ws.energizer_answered', answered.id, answered.answers?.length ?? 0)
   }
-
   private async handleQuickFingerAnswer(
     ws: WebSocket,
     att: Attachment,
@@ -325,7 +306,6 @@ export class EnergizerHandler {
     await this.recordAudit('ws.energizer_answered', att, answered, { answer_count: answered.answers?.length ?? 0 })
     await this.scheduleAnswerBroadcast()
   }
-
   private async handleTeamQuizAnswer(
     ws: WebSocket,
     att: Attachment,
@@ -361,9 +341,7 @@ export class EnergizerHandler {
     await this.recordAudit('ws.energizer_answered', att, answered, { answer_count: answered.submissions?.length ?? 0 })
     await this.scheduleAnswerBroadcast()
   }
-
   // ── handleEnergizerAdvance ────────────────────────────────────────────────
-
   async handleAdvance(ws: WebSocket, att: Attachment, data: { energizerId?: string }): Promise<void> {
     if (att.role !== 'presenter') {
       ws.send(errorMessage('forbidden', 'Only presenter can advance energizers'))
@@ -414,14 +392,12 @@ export class EnergizerHandler {
     await this.recordAudit(eventName, att, next, { current_index: next.currentIndex ?? 0 })
     await this.broadcastEnergizer(next)
   }
-
   // ── REST-plane sync (ADR: single energizer plane, audit E-2) ─────────────
   // The host lobby manages energizers over REST (draft/edit/activate/advance);
   // these entry points reconcile that into the DO so participants — anonymous
   // ones included — receive energizers over the WebSocket instead of polling
   // an auth-gated REST endpoint. Authorization happened in the REST layer
   // (owner-only PATCH/next), so no WS permission checks apply here.
-
   async syncActivate(energizer: LiveEnergizerState): Promise<boolean> {
     // Same kill-switch as WS activation: when live energizers are disabled the
     // whole participant-facing plane stays dark (answers are gated too).
@@ -445,7 +421,6 @@ export class EnergizerHandler {
     await this.broadcastEnergizer(active)
     return true
   }
-
   async syncAdvance(energizerId: string, currentIndex: number, completed: boolean): Promise<boolean> {
     const active = (await this.ctx.storage.get<LiveEnergizerState>(K_ACTIVE_ENERGIZER)) ?? null
     if (!active || active.id !== energizerId) return false
@@ -460,7 +435,6 @@ export class EnergizerHandler {
     await this.broadcastEnergizer(next)
     return true
   }
-
   async syncComplete(energizerId: string): Promise<boolean> {
     const active = (await this.ctx.storage.get<LiveEnergizerState>(K_ACTIVE_ENERGIZER)) ?? null
     if (!active || active.id !== energizerId) return false
@@ -470,12 +444,10 @@ export class EnergizerHandler {
     await this.broadcastEnergizer(completed)
     return true
   }
-
   /** Full (unredacted) active energizer — for the host-only REST read plane. */
   async getActiveEnergizer(): Promise<LiveEnergizerState | null> {
     return (await this.ctx.storage.get<LiveEnergizerState>(K_ACTIVE_ENERGIZER)) ?? null
   }
-
   // DO-side completions (timeout, WS advance) must reach D1 so the host lobby's
   // REST list doesn't keep showing 'active' forever. Best-effort: a miss only
   // means stale lobby state, never broken realtime.
@@ -491,9 +463,7 @@ export class EnergizerHandler {
       // Never break LIVE traffic on a mirror failure.
     }
   }
-
   // ── Alarm: timeout check ──────────────────────────────────────────────────
-
   /** When the active energizer auto-completes, or null when none is pending. */
   async pendingTimeoutAt(): Promise<number | null> {
     const energizer = await this.ctx.storage.get<LiveEnergizerState>(K_ACTIVE_ENERGIZER)
@@ -501,17 +471,14 @@ export class EnergizerHandler {
     if (!energizer || !activatedAt || energizer.status === 'completed') return null
     return activatedAt + ENERGIZER_TIMEOUT_MS
   }
-
   /** True while an answer burst is waiting for the debounced broadcast. */
   hasPendingBroadcast(): boolean {
     return this.broadcastDirty
   }
-
   async handleAlarmTimeout(nowMs: number): Promise<void> {
     const energizer = await this.ctx.storage.get<LiveEnergizerState>(K_ACTIVE_ENERGIZER)
     const activatedAt = await this.ctx.storage.get<number>(K_ENERGIZER_ACTIVATED_AT)
     if (!energizer || !activatedAt || activatedAt + ENERGIZER_TIMEOUT_MS > nowMs) return
-
     const meta = await this.getMeta()
     energizer.status = 'completed'
     await this.ctx.storage.put(K_ACTIVE_ENERGIZER, energizer)

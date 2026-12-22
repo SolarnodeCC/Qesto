@@ -59,7 +59,7 @@ interface PresentInnerProps {
   captionLocale: CaptionLocale
   onToggleCaptions: () => void
   onCaptionLocaleChange: (locale: CaptionLocale) => void
-  reactionsParticles: import('../hooks/useReactions').ReactionParticle[]
+  reactionsParticles: import('../../hooks/useReactions').ReactionParticle[]
   reactionsTotal: number
   canExportCsv: boolean
 }

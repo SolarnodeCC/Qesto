@@ -96,16 +96,13 @@ import { safeLogContext } from './lib/log'
 import { alertCritical } from './lib/alerts'
 import { isBearerOnlyShellOrigin, isNativeShellOrigin, normaliseOrigin, resolveExpectedOrigin } from './lib/origin'
 import { initCircuitBreakers } from './lib/resilience/circuit-breaker'
-import { getMultiRegionRoutingSnapshot } from './lib/multi-region'
-import { summarizePlatformBindings } from './lib/platform-bindings'
 import type { Env } from './types'
 import { getFlag } from './lib/flags'
-import { readKvText } from './lib/kv'
+import { registerHealthRoute } from './app-health'
 
 type Vars = AuthVariables & PlanVariables & Partial<AdminVariables> & Partial<RbacVariables> & {
   parent_trace_id?: string
 }
-
 /**
  * DD-08 — real liveness probes for the three bindings the deploy gate names.
  *
@@ -113,40 +110,10 @@ type Vars = AuthVariables & PlanVariables & Partial<AdminVariables> & Partial<Rb
  * each is individually guarded so one degraded dependency reports as degraded
  * rather than throwing and turning the whole health endpoint into a 500.
  */
-export type HealthChecks = { d1: string; kv: string; do: string }
-
-async function probeDependencies(env: Env): Promise<HealthChecks> {
-  const settle = async (fn: () => Promise<unknown>): Promise<string> => {
-    try {
-      await fn()
-      return 'ok'
-    } catch (err) {
-      return `error: ${err instanceof Error ? err.name : 'unknown'}`
-    }
-  }
-
-  const [d1, kv, durableObject] = await Promise.all([
-    env.DB ? settle(() => env.DB.prepare('SELECT 1').first()) : Promise.resolve('unconfigured'),
-    env.ACTIONS_KV
-      // Through lib/kv.ts like every other KV read (ADR-0068 ratchet) — the
-      // wrapper still performs a real round-trip, so it probes the binding.
-      ? settle(() => readKvText(env.ACTIONS_KV!, 'health:probe'))
-      : Promise.resolve('unconfigured'),
-    env.SESSION_ROOM
-      ? settle(async () => {
-          // Addressing the stub proves the binding resolves without creating or
-          // waking a real session room.
-          env.SESSION_ROOM.idFromName('health-probe')
-        })
-      : Promise.resolve('unconfigured'),
-  ])
-
-  return { d1, kv, do: durableObject }
-}
+export type { HealthChecks } from './app-health'
 
 export function createApp() {
   const app = new Hono<{ Bindings: Env; Variables: Vars }>()
-
   // ──────────────────────────────────────────────────────────────────────────
   // Middleware stack (order matters — SPEC_BACKEND.md)
   // trace-id → CORS → error envelope → (rate-limit) → (auth) → routes
@@ -169,7 +136,6 @@ export function createApp() {
     initCircuitBreakers(cbKv, c.env.ENV ?? 'production')
     await next()
   })
-
   const CORS_ALLOW_METHODS = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS']
   const CORS_ALLOW_HEADERS = ['content-type', 'authorization', 'x-trace-id', 'x-parent-trace-id', 'idempotency-key', 'x-qesto-client']
   const credentialedCors = cors({
@@ -216,7 +182,6 @@ export function createApp() {
   })
 
   app.use('*', securityHeadersMiddleware)
-
   // Structured JSON log line per request (silent in dev).
   app.use('*', loggerMiddleware)
 
@@ -224,7 +189,6 @@ export function createApp() {
   // AFTER the CORS handler so the CORS response for OPTIONS preflight is
   // preserved, and BEFORE auth so attacker requests never touch route logic.
   app.use('*', csrfMiddleware)
-
   // Per-route rate limits (ADR-0073 — Tier A profile / Tier B dual-layer).
   app.use(
     '/api/auth/request',
@@ -266,7 +230,6 @@ export function createApp() {
       profileLabel: 'client_errors',
     }),
   )
-
   // Stripe webhook — public endpoint with signature verification (no user auth)
   mountStripeWebhookRoutes(app)
   // DSA Art. 16 — public illegal content notice & action mechanism (no auth required)
@@ -282,20 +245,11 @@ export function createApp() {
   mountPlatformRoutes(app)
   mountDeveloperPortalRoutes(app)
   mountScimRoutes(app)
-
-  // Populate the authenticated principal BEFORE the platform-admin guard so it
-  // can actually see it. `authMiddleware` runs inside the feature sub-apps
-  // mounted below (after this point), so without this non-rejecting pass the
-  // guard would execute before any auth and see every request as anonymous. This pass never rejects — the strict authMiddleware
-  // in each sub-app remains the control that enforces authentication — and is
-  // idempotent, so the JWT is verified once per request.
+  // Soft auth before platform-admin guard so the principal is visible (strict auth stays in sub-apps).
   app.use('/api/*', softAuthMiddleware)
 
-  // DD-07: platform-admin guard for /api/admin/*. Every other route authorizes
-  // in-route (requireTeamPermission / requireSessionAccess / adminMiddleware);
-  // see middleware/rbac.ts and tests/unit/route-authorization-coverage.test.ts.
+  // DD-07: platform-admin guard for /api/admin/* (other routes authorize in-route).
   app.use('/api/*', platformAdminGuard)
-
   app.onError((err, c) => {
     const trace_id = c.get('trace_id') ?? 'unknown'
     const maybeStatus = (err as unknown as { status?: number }).status
@@ -310,7 +264,6 @@ export function createApp() {
       statusCode: status,
       ...(err instanceof Error && err.stack ? { stack: err.stack } : {}),
     })
-
     // Fire analytics event for 5xx errors only; 4xx client errors are noise.
     if (status >= 500 && c.env?.METRICS_AE) {
       writeEvent(c.env.METRICS_AE, {
@@ -370,7 +323,6 @@ export function createApp() {
       404,
     ),
   )
-
   // Public deploy/version probe for parity checks.
   app.get('/api/version', (c) =>
     c.json({
@@ -383,53 +335,7 @@ export function createApp() {
     }),
   )
 
-  // Health — no auth, cheap, always on.
-  //
-  // DD-08: the post-deploy verification in ci.yml reads `.data.checks.{d1,kv,do}`
-  // from this endpoint. It previously read `.d1`/`.kv`/`.do`, which this handler
-  // has never returned at any nesting level — so `jq` yielded null, the
-  // comparison failed, and the deploy job's health step failed on EVERY release,
-  // after the deploy and cache purge had already run. The step also verified
-  // nothing about the dependencies it named. Both halves are fixed: the contract
-  // is real probes, and tests/unit/health-contract.test.ts pins the shape so the
-  // handler and the CI script cannot drift apart again.
-  app.get('/api/admin/health', async (c) => {
-    const colo = (c.req.raw as Request & { cf?: { colo?: string } }).cf?.colo ?? null
-    const routing = await getMultiRegionRoutingSnapshot(c.env, colo)
-    const checks = await probeDependencies(c.env)
-    const bindings = summarizePlatformBindings(c.env)
-    // `unconfigured` is a deployment-shape fact, not a runtime fault: it is the
-    // normal state under Vitest and before bootstrap, and 503-ing on it would
-    // make the endpoint useless everywhere but production. Only a binding that
-    // exists and then FAILS is a degradation. The CI gate is stricter still — it
-    // requires all three to be exactly 'ok', so a production deploy that loses a
-    // binding is still caught there.
-    const degraded = Object.values(checks).some((v) => v.startsWith('error'))
-    return c.json(
-      {
-        ok: !degraded,
-        data: {
-          env: c.env.ENV,
-          ts: Date.now(),
-          region: colo,
-          readRegion: routing.readRegion,
-          writeRegion: routing.writeRegion,
-          failoverActive: routing.failoverActive,
-          multiRegion: routing.config,
-          commit: resolveCommit(c.env),
-          checks,
-          // Binding/flag presence report (SESSION_ROOM, INSIGHTS_QUEUE,
-          // INTEGRATION_ENABLED) for deploy smoke and operator audits. It is
-          // informational: `checks` above stays the only thing that 503s.
-          bindings,
-          platformReady: bindings.ok,
-        },
-        trace_id: c.get('trace_id')!,
-      },
-      degraded ? 503 : 200,
-    )
-  })
-
+  registerHealthRoute(app)
   // Authenticated identity probe.
   app.get('/api/me', authMiddleware, (c) => {
     const user = c.get('user')
@@ -534,6 +440,5 @@ export function createApp() {
   mountStudioRoutes(app)
   mountStudioLibraryRoutes(app)
   mountZoomEmbedRoutes(app)
-
   return app
 }

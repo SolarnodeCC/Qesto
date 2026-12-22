@@ -4,7 +4,6 @@
 // hibernation callbacks, alarm) and the shared in-memory caches, exposing
 // itself as a SessionRoomContext to the extracted modules.
 // See TECH_DEBT_AUDIT_2026-05.md TD-01.
-
 import { CLOSE_NORMAL, CLOSE_POLICY_VIOLATION, isLiveProtocolSupported } from './realtime'
 import type { Env } from './types'
 import { writeEvent } from './lib/observability'
@@ -60,40 +59,12 @@ import {
   broadcastParticipants,
 } from './lib/session-room-presenter-init'
 import { runAlarm } from './lib/session-room-alarm'
-import { z } from 'zod'
-
 // #581: hard cap on inbound WS frame size. The largest legitimate client frame
 // (energizer_activate carrying a full leaderboard) is well under this. Frames
 // larger than this are rejected before JSON.parse to avoid CPU/memory
 // amplification from a hostile socket. 64 KiB.
 const MAX_WS_FRAME_BYTES = 64 * 1024
-
-// COPILOT-CHECKPOINT-01 (ADR-0056): shape of the internal `/copilot/checkpoint`
-// payload the API worker posts. Validated at the DO ingress boundary (HLT-031,
-// issue #686) instead of a bare `JSON.parse(...) as {...}` cast.
-const CopilotCheckpointPayloadSchema = z.object({
-  stepId: z.string(),
-  tool: z.string(),
-  summary: z.string(),
-})
-
-// Audit E-2: internal `/energizer-sync` payload posted by the REST plane when
-// the host activates/advances/completes an energizer, so the DO — the single
-// participant-facing plane — reflects it. The `energizer` payload is validated
-// further by isValidLiveEnergizer inside the handler.
-const EnergizerSyncPayloadSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('activate'), energizer: z.record(z.string(), z.unknown()) }),
-  z.object({
-    action: z.literal('advance'),
-    energizerId: z.string(),
-    currentIndex: z.number().int().nonnegative(),
-    completed: z.boolean(),
-  }),
-  z.object({ action: z.literal('complete'), energizerId: z.string() }),
-])
-
-// ── DurableObject ───────────────────────────────────────────────────────────
-
+import { CopilotCheckpointPayloadSchema, EnergizerSyncPayloadSchema } from './lib/session-room-http-schemas'
 export class SessionRoom implements DurableObject, SessionRoomContext {
   readonly ctx: DurableObjectState
   readonly env: Env
@@ -107,11 +78,9 @@ export class SessionRoom implements DurableObject, SessionRoomContext {
   readonly captionsHandler: CaptionsHandler
   readonly reactionsHandler: ReactionsHandler
   readonly xrAvatarHandler: XrAvatarHandler
-
   // Tracks the in-flight voters load so a rejection can be retried (EH-03).
   private _votersInitPromise: Promise<void> | null = null
   private readonly clientWsHandlers: Record<ValidClientMessage['type'], ClientWsHandler>
-
   constructor(ctx: DurableObjectState, env: Env) {
     this.ctx = ctx
     this.env = env
