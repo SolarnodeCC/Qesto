@@ -6,6 +6,7 @@ import { initI18n } from './i18n'
 import { initNativePush } from './lib/native-push-client'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { installGlobalErrorReporting } from './lib/report-client-error'
+import { shouldReloadAfterControllerChange } from './lib/sw-update-reload'
 import './styles.css'
 
 const root = document.getElementById('root')
@@ -55,9 +56,11 @@ window.addEventListener('vite:preloadError', (event) => {
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   // After a new worker claims this tab, reload once so the fresh HTML shell
   // (and CSP) replace any previously-controlled stale document (#1067).
+  // Skip the first claim: an uncontrolled page has no stale SW document.
   let refreshing = false
+  const hadController = Boolean(navigator.serviceWorker.controller)
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing) return
+    if (!shouldReloadAfterControllerChange(hadController, refreshing)) return
     refreshing = true
     window.location.reload()
   })
