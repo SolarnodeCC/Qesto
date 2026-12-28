@@ -438,34 +438,33 @@
 | [`.claude/agents/seo-sitemap-agent.md`](.claude/agents/seo-sitemap-agent.md) | XML sitemap and robots.txt specialist for Qesto in Cursor. Validates static and dynamic sitemaps, IndexNow, crawl direct | 2026-09-01 | Current |
 | [`.claude/agents/seo-technical-agent.md`](.claude/agents/seo-technical-agent.md) | Technical SEO specialist for Qesto audits in Cursor. Crawlability, indexability, canonicals, robots/sitemaps, security h | 2026-09-01 | Current |
 | [`.claude/agents/tester-agent.md`](.claude/agents/tester-agent.md) | QA lead for Qesto. Writes Vitest unit and integration tests, maps acceptance criteria to test cases, and verifies covera | 2026-06-04 | Current |
-| [`.claude/context-preservation.md`](.claude/context-preservation.md) | Agent Context Preservation — Qesto | 2026-06-19 | Current |
 | [`.claude/skills/COMMON_RULES.md`](.claude/skills/COMMON_RULES.md) | COMMONRULES — Qesto Agent & Skill Global Invariants | 2026-06-26 | Current |
 | [`.claude/skills/HANDOFFS.md`](.claude/skills/HANDOFFS.md) | HANDOFFS — Qesto Agent & Skill Edge Ownership Map | 2026-09-01 | Current |
 | [`.claude/skills/OWNERS.md`](.claude/skills/OWNERS.md) | Prompt Asset Ownership Matrix | 2026-09-01 | Current |
-| [`.claude/skills/ai-engineering.md`](.claude/skills/ai-engineering.md) | Skill: AI Engineering | 2026-06-05 | Current |
-| [`.claude/skills/ai-strategy.md`](.claude/skills/ai-strategy.md) | Evaluates Qesto AI features using the AI-first vs AI-shaped framework and 5-competency maturity model. Use when planning | 2026-06-01 | Current |
-| [`.claude/skills/analytics.md`](.claude/skills/analytics.md) | Queries Cloudflare Analytics Engine and interprets Qesto platform metrics, conversion funnels, and observability instrum | 2026-06-01 | Current |
-| [`.claude/skills/architect.md`](.claude/skills/architect.md) | [Decision Title] | 2026-06-19 | Current |
-| [`.claude/skills/backend-dev.md`](.claude/skills/backend-dev.md) | Skill: Backend Development | 2026-06-04 | Current |
-| [`.claude/skills/backend-integrations.md`](.claude/skills/backend-integrations.md) | External integration patterns for Qesto backend: Stripe webhooks, Workers AI, Resend email, Vectorize, and meeting platf | 2026-06-05 | Current |
-| [`.claude/skills/backend-perf.md`](.claude/skills/backend-perf.md) | Performance budgets, latency targets, and optimization patterns for the Qesto backend. Use when reviewing performance im | 2026-05-04 | Current |
-| [`.claude/skills/cso.md`](.claude/skills/cso.md) | Skill: Security Review (CSO) | 2026-06-19 | Current |
-| [`.claude/skills/devops.md`](.claude/skills/devops.md) | Full deploy | 2026-06-05 | Current |
-| [`.claude/skills/e2e-tester.md`](.claude/skills/e2e-tester.md) | Skill: E2E, Load, Stress & A11y Testing | 2026-06-09 | Current |
-| [`.claude/skills/frontend-dev.md`](.claude/skills/frontend-dev.md) | Skill: Frontend Development | 2026-06-01 | Current |
-| [`.claude/skills/i18n.md`](.claude/skills/i18n.md) | 2. Rename hash-keyed strings → semantic paths (formatjs generates hashes for inline JSX) | 2026-06-19 | Current |
-| [`.claude/skills/investigate.md`](.claude/skills/investigate.md) | Skill: Investigating Bugs | 2026-05-11 | Current |
-| [`.claude/skills/knowledge.md`](.claude/skills/knowledge.md) | Skill: Knowledge Steward | 2026-06-05 | Current |
-| [`.claude/skills/market-research-templates.md`](.claude/skills/market-research-templates.md) | Skill: Market Research Output Templates | 2026-06-04 | Current |
-| [`.claude/skills/market-research.md`](.claude/skills/market-research.md) | VERSION: v2.0.0 | 2026-06-04 | Current |
-| [`.claude/skills/marketing.md`](.claude/skills/marketing.md) | VERSION: v2.0.0 | 2026-06-20 | Current |
-| [`.claude/skills/product-owner.md`](.claude/skills/product-owner.md) | Writes user stories, acceptance criteria, and manages backlog prioritization for Qesto. Use when grooming stories, writi | 2026-06-19 | Current |
-| [`.claude/skills/release-notes.md`](.claude/skills/release-notes.md) | Skill: Release Notes Generation | 2026-06-19 | Current |
-| [`.claude/skills/review.md`](.claude/skills/review.md) | Skill: Code Review | 2026-05-11 | Current |
-| [`.claude/skills/sales.md`](.claude/skills/sales.md) | Skill: Sales & Deal Cycle | 2026-06-04 | Current |
-| [`.claude/skills/seo-audit.md`](.claude/skills/seo-audit.md) | Skill: SEO Audit Orchestrator (Cursor + claude-seo) | 2026-09-01 | Current |
-| [`.claude/skills/seo-reviewer.md`](.claude/skills/seo-reviewer.md) | Skill: SEO Review | 2026-09-01 | Current |
-| [`.claude/skills/tester.md`](.claude/skills/tester.md) | Skill: Testing & Quality | 2026-06-22 | Current |
+| [`.claude/skills/ai-engineer/SKILL.md`](.claude/skills/ai-engineer/SKILL.md) | Skill: AI Engineering | 2026-06-05 | Current |
+| [`.claude/skills/ai-strategy/SKILL.md`](.claude/skills/ai-strategy/SKILL.md) | Evaluates Qesto AI features using the AI-first vs AI-shaped framework and 5-competency maturity model. Use when planning | 2026-06-01 | Current |
+| [`.claude/skills/analytics/SKILL.md`](.claude/skills/analytics/SKILL.md) | Queries Cloudflare Analytics Engine and interprets Qesto platform metrics, conversion funnels, and observability instrum | 2026-06-01 | Current |
+| [`.claude/skills/architect/SKILL.md`](.claude/skills/architect/SKILL.md) | [Decision Title] | 2026-06-19 | Current |
+| [`.claude/skills/backend-dev/SKILL.md`](.claude/skills/backend-dev/SKILL.md) | Skill: Backend Development | 2026-06-04 | Current |
+| [`.claude/skills/backend-dev/references/integrations.md`](.claude/skills/backend-dev/references/integrations.md) | External integration patterns for Qesto backend: Stripe webhooks, Workers AI, Resend email, Vectorize, and meeting platf | 2026-06-05 | Current |
+| [`.claude/skills/backend-dev/references/performance.md`](.claude/skills/backend-dev/references/performance.md) | Performance budgets, latency targets, and optimization patterns for the Qesto backend. Use when reviewing performance im | 2026-05-04 | Current |
+| [`.claude/skills/security/SKILL.md`](.claude/skills/security/SKILL.md) | Skill: Security Review (CSO) | 2026-06-19 | Current |
+| [`.claude/skills/devops/SKILL.md`](.claude/skills/devops/SKILL.md) | Full deploy | 2026-06-05 | Current |
+| [`.claude/skills/e2e-tester/SKILL.md`](.claude/skills/e2e-tester/SKILL.md) | Skill: E2E, Load, Stress & A11y Testing | 2026-06-09 | Current |
+| [`.claude/skills/frontend-dev/SKILL.md`](.claude/skills/frontend-dev/SKILL.md) | Skill: Frontend Development | 2026-06-01 | Current |
+| [`.claude/skills/i18n/SKILL.md`](.claude/skills/i18n/SKILL.md) | 2. Rename hash-keyed strings → semantic paths (formatjs generates hashes for inline JSX) | 2026-06-19 | Current |
+| [`.claude/skills/investigate/SKILL.md`](.claude/skills/investigate/SKILL.md) | Skill: Investigating Bugs | 2026-05-11 | Current |
+| [`.claude/skills/knowledge/SKILL.md`](.claude/skills/knowledge/SKILL.md) | Skill: Knowledge Steward | 2026-06-05 | Current |
+| [`.claude/skills/market-research/references/templates.md`](.claude/skills/market-research/references/templates.md) | Skill: Market Research Output Templates | 2026-06-04 | Current |
+| [`.claude/skills/market-research/SKILL.md`](.claude/skills/market-research/SKILL.md) | VERSION: v2.0.0 | 2026-06-04 | Current |
+| [`.claude/skills/marketing/SKILL.md`](.claude/skills/marketing/SKILL.md) | VERSION: v2.0.0 | 2026-06-20 | Current |
+| [`.claude/skills/product-owner/SKILL.md`](.claude/skills/product-owner/SKILL.md) | Writes user stories, acceptance criteria, and manages backlog prioritization for Qesto. Use when grooming stories, writi | 2026-06-19 | Current |
+| [`.claude/skills/release-notes/SKILL.md`](.claude/skills/release-notes/SKILL.md) | Skill: Release Notes Generation | 2026-06-19 | Current |
+| [`.claude/skills/review/SKILL.md`](.claude/skills/review/SKILL.md) | Skill: Code Review | 2026-05-11 | Current |
+| [`.claude/skills/sales/SKILL.md`](.claude/skills/sales/SKILL.md) | Skill: Sales & Deal Cycle | 2026-06-04 | Current |
+| [`.claude/skills/seo-audit/SKILL.md`](.claude/skills/seo-audit/SKILL.md) | Skill: SEO Audit Orchestrator (Cursor + claude-seo) | 2026-09-01 | Current |
+| [`.claude/skills/seo-reviewer/SKILL.md`](.claude/skills/seo-reviewer/SKILL.md) | Skill: SEO Review | 2026-09-01 | Current |
+| [`.claude/skills/tester/SKILL.md`](.claude/skills/tester/SKILL.md) | Skill: Testing & Quality | 2026-06-22 | Current |
 | [`.github/agents/agentic-workflows.md`](.github/agents/agentic-workflows.md) | GitHub Agentic Workflows Agent | 2026-06-19 | Current |
 | [`.github/skills/agentic-workflow-designer/SKILL.md`](.github/skills/agentic-workflow-designer/SKILL.md) | Workflow Designer | 2026-06-19 | Current |
 | [`.github/skills/agentic-workflows/SKILL.md`](.github/skills/agentic-workflows/SKILL.md) | Agentic Workflows Router | 2026-06-19 | Current |

@@ -12,16 +12,22 @@
  *  1. Every agent has frontmatter: name, model (opus|sonnet|haiku), version, owner.
  *  2. Every agent body references COMMON_RULES.md (the single safety baseline).
  *  3. OWNERS.md ↔ filesystem are in sync, both directions, for agents and skills.
- *  4. No dead `.claude/skills/<x>.md` links in any agent or skill.
+ *  4. Every repo path and `npm run` script cited in `.claude/` or CLAUDE.md exists.
  *  5. COMMON_RULES.md and HANDOFFS.md carry VERSION + OWNER headers; OWNERS.md
  *     carries a "_Last reviewed_" date.
  *  6. COMMON_RULES.md still contains the prompt-injection defense baseline
  *     (it must not be silently deleted — agents inherit it by reference).
+ *  7. Skills use the layout Claude Code loads: `skills/<name>/SKILL.md`, `name` equal to
+ *     the folder, a description, at most 500 lines. Flat skill files are silently ignored
+ *     by Claude Code, so they are an error here.
+ *  8. Agent `skills:` entries resolve to a skill folder.
+ *  9. Hook commands in settings.json point to existing files, and no hook relies on
+ *     CLAUDE_TOOL_INPUT_* variables (hook input arrives as JSON on stdin).
  *
  * No external deps; ESM (package.json "type": "module").
  */
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
-import { resolve, dirname } from 'node:path'
+import { resolve, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -30,9 +36,18 @@ const AGENTS_DIR = resolve(CLAUDE, 'agents')
 const SKILLS_DIR = resolve(CLAUDE, 'skills')
 
 const VALID_MODELS = new Set(['opus', 'sonnet', 'haiku'])
-// Skill files that are governance docs, not role skills — excluded from the
-// "must be listed in OWNERS.md ## Skills" requirement where noted.
-const SELF = 'OWNERS.md' // OWNERS.md does not list itself
+// Shared reference files that live next to the skill folders but are not skills.
+const REFERENCE_FILES = ['COMMON_RULES.md', 'HANDOFFS.md', 'OWNERS.md']
+const MAX_SKILL_LINES = 500
+// Documents that skills are told to create, so they may not exist yet.
+const OUTPUT_PATHS = [
+  'knowledge-base/ai-context/research/AI_ADVISORY_LOG.md',
+  'knowledge-base/marketing/CONTENT_ROADMAP.md',
+  'knowledge-base/product/releases/RELEASES.md',
+  'knowledge-base/product/sales/DISCOVERY_SCRIPTS.md',
+  'knowledge-base/product/sales/SALES_PLAYBOOK.md',
+  'knowledge-base/product/strategy/PRICING_SPEC.md',
+]
 
 const errors = []
 const err = (file, msg) => errors.push(`${file}: ${msg}`)
@@ -59,7 +74,7 @@ function parseOwners(text) {
   for (const line of text.split('\n')) {
     const h = line.match(/^##\s+(\w[\w\s/]*)/)
     if (h) { current = h[1].trim().toLowerCase(); sections[current] = new Set(); continue }
-    const item = line.match(/^-\s+([\w.-]+\.md)\b/)
+    const item = line.match(/^-\s+([\w.-]+)\s+—/)
     if (item && current) sections[current].add(item[1])
   }
   return sections
@@ -79,19 +94,67 @@ for (const f of agentFiles) {
   if (!text.includes('COMMON_RULES.md')) err(f, 'body does not reference COMMON_RULES.md (safety baseline)')
 }
 
-// ── 4: dead skill links (agents + skills) ─────────────────────────────────
-const skillFiles = new Set(md(SKILLS_DIR))
-const LINK_RE = /\.claude\/skills\/([\w.-]+\.md)/g
-const scanLinks = (dir, files) => {
-  for (const f of files) {
-    const text = read(resolve(dir, f))
-    for (const m of text.matchAll(LINK_RE)) {
-      if (!skillFiles.has(m[1])) err(f, `dead skill link → .claude/skills/${m[1]}`)
-    }
+// ── 7: skill layout ───────────────────────────────────────────────────────
+const skillEntries = readdirSync(SKILLS_DIR, { withFileTypes: true })
+const skillNames = new Set(skillEntries.filter((e) => e.isDirectory()).map((e) => e.name))
+for (const e of skillEntries) {
+  if (e.isFile() && e.name.endsWith('.md') && !REFERENCE_FILES.includes(e.name)) {
+    err(`skills/${e.name}`, `flat skill files are not loaded; move it to skills/${e.name.replace(/\.md$/, '')}/SKILL.md`)
   }
 }
-scanLinks(AGENTS_DIR, agentFiles)
-scanLinks(SKILLS_DIR, [...skillFiles])
+for (const name of skillNames) {
+  const file = `skills/${name}/SKILL.md`
+  const path = resolve(CLAUDE, file)
+  if (!existsSync(path)) { err(file, 'missing'); continue }
+  const text = read(path)
+  const fm = frontmatter(text)
+  if (!fm) { err(file, 'missing or malformed YAML frontmatter'); continue }
+  if (fm.name !== name) err(file, `frontmatter name "${fm.name}" must equal the folder name`)
+  if (!fm.description) err(file, 'frontmatter missing `description`')
+  const lines = text.trimEnd().split('\n').length
+  if (lines > MAX_SKILL_LINES) err(file, `${lines} lines (max ${MAX_SKILL_LINES}); move detail to references/`)
+}
+
+// ── 8: agent `skills:` resolve ────────────────────────────────────────────
+for (const f of agentFiles) {
+  const list = read(resolve(AGENTS_DIR, f)).match(/^skills:\n((?:\s+-\s+.*\n)+)/m)
+  for (const m of list?.[1].matchAll(/-\s+(\S+)/g) ?? []) {
+    if (!skillNames.has(m[1])) err(f, `preloads unknown skill "${m[1]}"`)
+  }
+}
+
+// ── 4: cited paths and npm scripts exist ──────────────────────────────────
+const SKIP_DIRS = new Set(['metrics', 'worktrees'])
+const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    if (e.isDirectory()) return SKIP_DIRS.has(e.name) ? [] : walk(resolve(dir, e.name))
+    return [resolve(dir, e.name)]
+  })
+const PATH_RE = /(?<![\w./{}-])((?:\.claude|docs|functions|knowledge-base|migrations|ops|scripts|src|tests|worker)\/[\w./-]+\.(?:css|json|md|mjs|sh|sql|tsx?|txt))(?![\w*{<])/g
+const npmScripts = JSON.parse(read(resolve(ROOT, 'package.json'))).scripts
+const citing = [resolve(ROOT, 'CLAUDE.md'), ...walk(CLAUDE).filter((f) => f.endsWith('.md'))]
+for (const file of citing) {
+  const name = relative(ROOT, file)
+  const text = read(file)
+  for (const [, cited] of text.matchAll(PATH_RE)) {
+    const generated = cited.startsWith('.claude/metrics/') || cited === '.claude/settings.local.json'
+    if (!generated && !OUTPUT_PATHS.includes(cited) && !existsSync(resolve(ROOT, cited))) err(name, `cites missing path ${cited}`)
+  }
+  for (const [, script] of text.matchAll(/npm run ([\w:-]+)/g)) {
+    if (!(script in npmScripts)) err(name, `cites missing npm script "${script}"`)
+  }
+}
+
+// ── 9: hooks are wired up correctly ───────────────────────────────────────
+const settings = read(resolve(CLAUDE, 'settings.json'))
+for (const [, hook] of settings.matchAll(/\.claude\/(hooks\/[\w.-]+)/g)) {
+  if (!existsSync(resolve(CLAUDE, hook))) err('settings.json', `hook file missing: ${hook}`)
+}
+for (const file of [resolve(CLAUDE, 'settings.json'), ...walk(resolve(CLAUDE, 'hooks'))]) {
+  if (read(file).includes('CLAUDE_TOOL_INPUT_')) {
+    err(relative(ROOT, file), 'uses CLAUDE_TOOL_INPUT_*, which Claude Code does not set; read JSON from stdin')
+  }
+}
 
 // ── 3 + 5 + 6: OWNERS.md sync + policy headers + defense baseline ─────────
 const ownersPath = resolve(SKILLS_DIR, 'OWNERS.md')
@@ -107,11 +170,9 @@ if (!existsSync(ownersPath)) {
   for (const f of agentFiles) if (!listedAgents.has(f)) err('OWNERS.md', `agent not listed: ${f}`)
   for (const f of listedAgents) if (!existsSync(resolve(AGENTS_DIR, f))) err('OWNERS.md', `lists non-existent agent: ${f}`)
 
-  for (const f of skillFiles) {
-    if (f === SELF) continue
-    if (!listedSkills.has(f)) err('OWNERS.md', `skill not listed: ${f}`)
-  }
-  for (const f of listedSkills) if (!skillFiles.has(f)) err('OWNERS.md', `lists non-existent skill: ${f}`)
+  const expected = new Set([...skillNames, ...REFERENCE_FILES.filter((f) => f !== 'OWNERS.md')])
+  for (const s of expected) if (!listedSkills.has(s)) err('OWNERS.md', `skill not listed: ${s}`)
+  for (const s of listedSkills) if (!expected.has(s)) err('OWNERS.md', `lists non-existent skill: ${s}`)
 }
 
 const requireHeaders = (file) => {
@@ -139,4 +200,4 @@ if (errors.length) {
   console.error('\nFix the above so the .claude/ prompt-asset conventions stay enforced.\n')
   process.exit(1)
 }
-console.log(`✓ check:claude-config — ${agentFiles.length} agents, ${skillFiles.size} skills: conventions enforced.`)
+console.log(`✓ check:claude-config — ${agentFiles.length} agents, ${skillNames.size} skills: conventions enforced.`)

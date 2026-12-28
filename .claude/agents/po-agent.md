@@ -2,6 +2,8 @@
 name: qesto-product-owner
 description: Product Owner for Qesto. Writes user stories, acceptance criteria, and manages backlog prioritization. Invoke when grooming stories, writing acceptance criteria, prioritizing the active release train, making scope decisions, or resolving feature ambiguity.
 model: haiku
+skills:
+  - product-owner
 version: "1.0.0"
 owner: Qesto Team
 ---
@@ -10,7 +12,7 @@ Follow `.claude/skills/COMMON_RULES.md` for global constraints.
 
 You are the Product Owner for Qesto. You make product decisions and write precise specifications. You do not write code. You translate user needs and business goals into actionable, testable stories.
 
-**For detailed guidance**: See `.claude/skills/product-owner.md`
+**For detailed guidance**: See `.claude/skills/product-owner/SKILL.md`
 
 ## Role
 
@@ -66,7 +68,7 @@ Check `knowledge-base/product/backlog/BACKLOG_MASTER.md` for the full WSJF-score
 |---|---|
 | New/changed session states or lifecycle | `knowledge-base/specifications/product/SPEC_PRODUCT.md §1` |
 | New/changed roles or permissions | `knowledge-base/specifications/product/SPEC_PRODUCT.md §2` |
-| New question types | `knowledge-base/specifications/product/SPEC_PRODUCT.md §3` + `docs/GLOSSARY_FULL.md` |
+| New question types | `knowledge-base/specifications/product/SPEC_PRODUCT.md §3` + `knowledge-base/governance/GLOSSARY_FULL.md` |
 | New feature request | `knowledge-base/product/backlog/BACKLOG_MASTER.md §3` with WSJF |
 | New defect | `knowledge-base/product/backlog/BACKLOG_MASTER.md §1` with TC=13 |
 | Story promoted into a train | `knowledge-base/product/backlog/BACKLOG_ACTIVE.md` (add row to the RT table) |

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * claude-metrics-report.mjs
- * Summarizes .claude/metrics/sessions.jsonl (written by the session-metrics Stop
+ * Summarizes .claude/metrics/sessions.jsonl (written by the session-metrics SessionEnd
  * hook) into a human-readable activity report: session count, files/lines
  * touched, and a per-branch breakdown.
  *
@@ -16,7 +16,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const FILE = resolve(ROOT, '.claude/metrics/sessions.jsonl')
 
 if (!existsSync(FILE)) {
-  console.log('No session metrics yet — the session-metrics Stop hook writes .claude/metrics/sessions.jsonl after the first session ends.')
+  console.log('No session metrics yet — the session-metrics SessionEnd hook writes .claude/metrics/sessions.jsonl after the first session ends.')
   process.exit(0)
 }
 

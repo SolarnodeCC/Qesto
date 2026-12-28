@@ -2,6 +2,7 @@
 name: qesto-seo-content
 description: Content and E-E-A-T SEO specialist for Qesto in Cursor. Search intent fit, on-page quality, heading hierarchy, keyword cannibalization, internal linking, trust signals. Uses claude-seo content skill. Part of parallel /seo audit dispatch.
 model: sonnet
+disallowedTools: Write, Edit, NotebookEdit
 version: "1.0.0"
 owner: Growth Lead
 ---

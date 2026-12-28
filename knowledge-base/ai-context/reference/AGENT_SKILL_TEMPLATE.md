@@ -41,7 +41,7 @@ Who this agent is and what outcomes it owns.
 - Never:
 
 ## Load Your Skill First
-Reference the exact `.claude/skills/<skill>.md` file.
+Reference the exact `.claude/skills/<skill>/SKILL.md` file, and preload it with `skills:` in the agent frontmatter.
 Also reference `.claude/skills/COMMON_RULES.md`.
 
 ## Task Workflow

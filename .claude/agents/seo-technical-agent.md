@@ -2,6 +2,7 @@
 name: qesto-seo-technical
 description: Technical SEO specialist for Qesto audits in Cursor. Crawlability, indexability, canonicals, robots/sitemaps, security headers, mobile, Core Web Vitals (LCP/INP/CLS), JavaScript rendering. Uses vendored claude-seo scripts via scripts/seo-cli.sh. Part of parallel /seo audit dispatch.
 model: sonnet
+disallowedTools: Write, Edit, NotebookEdit
 version: "1.0.0"
 owner: Growth Lead
 ---

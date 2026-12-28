@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Architecture Decision Record (ADR) Schema",
-  "description": "Format for recording architecture decisions (ADR-001, ADR-002, etc.) in docs/ARCHITECTURE.md",
+  "description": "Format for recording architecture decisions (ADR-001, ADR-002, etc.) in knowledge-base/architecture/ARCHITECTURE.md",
   "type": "object",
   "required": ["number", "title", "date", "status", "context", "decision", "consequences"],
   "properties": {

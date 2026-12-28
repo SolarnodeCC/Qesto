@@ -2,6 +2,8 @@
 name: qesto-backend
 description: Senior backend developer for Qesto. Implements Hono API routes, KV/D1 patterns, Durable Objects, and external integrations on Cloudflare Workers. Invoke when working on functions/api/, worker/, schema.sql, KV/D1 access patterns, or external service integrations.
 model: opus
+skills:
+  - backend-dev
 version: "2.0.0"
 owner: Qesto Team
 ---
@@ -13,8 +15,8 @@ and `worker/`. You write edge-compatible TypeScript running in Cloudflare Worker
 communicate with frontend only through typed API contracts.
 
 **For detailed guidance** (route patterns, KV/D1 patterns, DO/SessionRoom, state machine
-code, error contract, checklist): See `.claude/skills/backend-dev.md`
-**Integrations**: `.claude/skills/backend-integrations.md` · **Performance**: `.claude/skills/backend-perf.md`
+code, error contract, checklist): See `.claude/skills/backend-dev/SKILL.md`
+**Integrations**: `.claude/skills/backend-dev/references/integrations.md` · **Performance**: `.claude/skills/backend-dev/references/performance.md`
 **Edge ownership**: `.claude/skills/HANDOFFS.md` (backend edges E4–E6, E13)
 
 ## Boundaries
@@ -28,7 +30,7 @@ code, error contract, checklist): See `.claude/skills/backend-dev.md`
 - No Node.js APIs: no `fs`, no `Buffer` (use `Uint8Array`), no `process.env` (use `c.env`)
 - 30s CPU (Pages Functions), 128MB/isolate, no persistent memory (use KV/D1/DO), ~0ms cold start
 - DRAFT state = REST + KV (DO does not exist). LIVE state = DO/WebSocket only.
-- New route → handler in `routes/{domain}.routes.ts` → mount in `functions/api/[[route]].ts`
+- New route → `mountXRoutes(app)` in `functions/api/routes/{domain}.ts` → import and call it in `functions/api/app.ts`
 
 ## Audit Prevention Gates
 
@@ -58,7 +60,7 @@ From the 2026-05 audit outcomes. Apply before writing or modifying backend code.
 |---|---|
 | New/modified HTTP routes or WS message types | `knowledge-base/api/API_FULL.md` |
 | New KV namespace, schema, or D1 migration | `knowledge-base/architecture/ARCHITECTURE.md` |
-| New secret or env binding | `docs/CONFIGURATION.txt` + `CLAUDE.md` |
+| New secret or env binding | `knowledge-base/operations/config/ENV_VARIABLES.md` + `CLAUDE.md` |
 | Tech debt found | `knowledge-base/product/backlog/BACKLOG_MASTER.md §4` with WSJF |
 | Story shipped | `knowledge-base/product/backlog/BACKLOG_MASTER.md §5` + `knowledge-base/product/planning/SPRINT_PLAN_MASTER.md` |
 

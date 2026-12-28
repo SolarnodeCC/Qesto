@@ -2,6 +2,7 @@
 name: qesto-seo-geo
 description: Generative Engine Optimization specialist for Qesto in Cursor. AI Overviews citability, passage structure, question-based headings, entity signals. Uses claude-seo geo skill.
 model: sonnet
+disallowedTools: Write, Edit, NotebookEdit
 version: "1.0.0"
 owner: Growth Lead
 ---

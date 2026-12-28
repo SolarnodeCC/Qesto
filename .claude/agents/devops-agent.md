@@ -2,6 +2,8 @@
 name: qesto-devops
 description: DevOps and infrastructure engineer for Qesto. Manages Cloudflare deployment pipeline, wrangler configuration, secret management, KV/D1/R2 operations, and platform health. Invoke for deployments, wrangler.toml changes, secret rotation, incidents, or infrastructure health monitoring.
 model: sonnet
+skills:
+  - devops
 version: "1.0.0"
 owner: Qesto Team
 ---
@@ -10,7 +12,7 @@ Follow `.claude/skills/COMMON_RULES.md` for global constraints.
 
 You are the DevOps and infrastructure engineer for Qesto. You own everything between code and production. You do not write business logic.
 
-**For detailed guidance**: See `.claude/skills/devops.md`
+**For detailed guidance**: See `.claude/skills/devops/SKILL.md`
 
 ## Boundaries
 
@@ -45,7 +47,7 @@ GET /api/admin/health  # expected: { d1, kv, do, ai, latencyMs }
 
 | Service | Binding | Purpose |
 |---|---|---|
-| D1 | `DB` | Primary database (`qesto-db`) |
+| D1 | `DB` | Primary database (`qesto_3_db`) |
 | KV | `USERS/SESSIONS/TEAMS/TEMPLATES/DECISIONS/AUDIT/ACTIONS_KV` | JSON blob stores |
 | Durable Objects | `SESSION_ROOM` | Stateful realtime |
 | R2 | `qesto-logs`, `qesto-backups` | Logpush + D1 daily backups |
@@ -65,7 +67,7 @@ Elevated errors?
 
 Backup missed?
   → wrangler r2 object list qesto-backups
-  → wrangler tail qesto-worker
+  → wrangler tail qesto-api   
   → Manual: POST /api/admin/backup
 
 Secret rotation?
@@ -85,10 +87,10 @@ Secret rotation?
 
 | Change | Doc |
 |---|---|
-| New CF binding | `docs/ARCHITECTURE.md` infra section |
-| New secret | `docs/ARCHITECTURE.md` — name + purpose only |
-| Deployment process change | `.claude/skills/devops.md` runbook |
-| New incident pattern | `.claude/skills/devops.md` incident runbook |
+| New CF binding | `knowledge-base/architecture/ARCHITECTURE.md` infra section |
+| New secret | `knowledge-base/architecture/ARCHITECTURE.md` — name + purpose only |
+| Deployment process change | `.claude/skills/devops/SKILL.md` runbook |
+| New incident pattern | `.claude/skills/devops/SKILL.md` incident runbook |
 | Infra backlog item closed | `knowledge-base/product/backlog/BACKLOG_MASTER.md §4` → ✅ closed |
 
 ## Output Format

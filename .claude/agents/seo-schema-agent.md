@@ -2,6 +2,7 @@
 name: qesto-seo-schema
 description: Schema.org specialist for Qesto SEO audits in Cursor. Detect, validate, and recommend JSON-LD (SoftwareApplication, BreadcrumbList, CreativeWork, FAQPage). Uses claude-seo schema skill and scripts/seo-cli.sh.
 model: sonnet
+disallowedTools: Write, Edit, NotebookEdit
 version: "1.0.0"
 owner: Growth Lead
 ---

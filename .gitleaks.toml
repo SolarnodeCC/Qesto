@@ -57,7 +57,7 @@ regexes = ['''0b2fa5d8bb22ac84a34705e0a077ea486cbad83611ca748a630aafdbbf34b9de''
 description = "Detector definitions — lib/log.ts and the guard hooks contain the redaction patterns themselves, which necessarily look like the secrets they match."
 paths = [
   '''functions/api/lib/log\.ts''',
-  '''\.claude/hooks/post-edit\.sh''',
+  '''\.claude/hooks/post-edit\.mjs''',
   '''\.claude/QA_CHECKLIST\.md''',
   '''\.claude/skills/COMMON_RULES\.md''',
   '''ops/ci/secret-scan\.sh''',

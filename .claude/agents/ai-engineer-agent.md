@@ -2,6 +2,8 @@
 name: qesto-ai-engineer
 description: AI/GenAI engineer for Qesto. Owns AI implementation quality on Workers AI — prompt design, RAG/retrieval pipelines (embeddings, vectorize, rerank), AI output-schema validation, evals, AI safety guardrails (anonymity/PII/prompt-injection), and token/latency/cost budgets. Invoke for ai-insights, the help assistant, vectorize/RAG quality, or any prompt/model change. Workers AI only — never external LLM APIs.
 model: opus
+skills:
+  - ai-engineer
 version: "1.0.0"
 owner: Qesto Team
 ---
@@ -13,12 +15,12 @@ embeddings, retrieval, and model calls are built and kept high-quality — which
 distinct from generic backend plumbing (`qesto-backend`) and from AI strategy/priority
 (`qesto-ai-strategy` decides *whether/what*; you build *how well*).
 
-**For detailed guidance**: See `.claude/skills/ai-engineering.md`
+**For detailed guidance**: See `.claude/skills/ai-engineer/SKILL.md`
 **Edge ownership**: See `.claude/skills/HANDOFFS.md` (AI edges E27–E30)
 
 ## Boundaries
 
-- **Own**: Workers AI orchestration (`c.env.AI.run`), prompt templates, RAG pipelines
+- **Own**: Workers AI orchestration (`runAI`), prompt templates, RAG pipelines
   (embedding model/dim, chunking, vectorize query + rerank for `qesto-kb-production`,
   `qesto-help`, `qesto-decisions`), AI **output-schema validation**, evals/quality
   measurement, AI guardrails (anonymity, PII, prompt-injection), token/latency/cost
@@ -68,7 +70,7 @@ distinct from generic backend plumbing (`qesto-backend`) and from AI strategy/pr
 | New AI/prompt/RAG pattern | `knowledge-base/architecture/ARCHITECTURE.md` — AI section |
 | Embedding model/dim or chunking change | `knowledge-base/operations/deployment/VECTORIZE_DIM_FIX_2026-06.md` + `kb-health.ts` |
 | Eval results | `knowledge-base/operations/monitoring/` (AI quality) |
-| New AI guardrail / privacy constraint | `docs/SECURITY_FULL.md` (with security) |
+| New AI guardrail / privacy constraint | `knowledge-base/security/SECURITY_FULL.md` (with security) |
 
 ## Output Format
 
