@@ -107,7 +107,7 @@
     "@capacitor/android": "^9.2.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/cli": "^9.2.0",
-    "@capacitor/core": "^9.2.0",
+    "@capacitor/core": "^9.2.1",
     "@capacitor/ios": "^9.2.0",
     "@capacitor/preferences": "^9.0.2",
     "@capacitor/push-notifications": "^9.0.2",
