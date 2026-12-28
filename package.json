@@ -110,7 +110,7 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/ios": "^9.2.0",
     "@capacitor/preferences": "^9.0.2",
-    "@capacitor/push-notifications": "^9.0.2",
+    "@capacitor/push-notifications": "^9.0.3",
     "@cloudflare/workers-types": "^4.20260702.1",
     "@eslint/js": "^10.0.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
