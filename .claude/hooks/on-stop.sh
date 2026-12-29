@@ -1,87 +1,39 @@
 #!/usr/bin/env bash
-# L3 Hook: Stop — Final checks before Claude ends a session
-# Reminds about required quality gates if source files were changed.
+# Stop: when TypeScript files have uncommitted changes, run the typecheck and send any
+# errors back to Claude (exit 2). Tests stay a pre-commit and CI responsibility.
 
-# Build a unified changed-file list from porcelain status so files are not
-# double-counted when both staged and unstaged.
-CHANGED_FILES=$(git status --porcelain 2>/dev/null | awk '{print $NF}')
-TOTAL_TS=$(printf "%s\n" "$CHANGED_FILES" | grep -cE '\.(ts|tsx)$' || true)
+INPUT="$(cat)"
+cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 
-if [[ $TOTAL_TS -gt 0 ]]; then
-  echo ""
-  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  echo " Qesto Quality Gate Reminder"
-  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  echo " $TOTAL_TS TypeScript file(s) changed."
-  echo ""
-  echo " Before committing, verify:"
-  echo "   npm test              → all unit tests pass"
-  echo "   npm run typecheck     → no TypeScript errors"
-  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  echo ""
+# Already continuing because of this hook: let Claude stop rather than loop.
+if printf '%s' "$INPUT" | grep -qE '"stop_hook_active"[[:space:]]*:[[:space:]]*true'; then
+  exit 0
 fi
 
-# Warn about any .env files accidentally created (ignore vendor dirs)
-ENV_FILES=$(find . \
-  -path "./.git" -prune -o \
-  -path "./node_modules" -prune -o \
-  -name ".env" -not -name ".env.example" -print 2>/dev/null)
-if [[ -n "$ENV_FILES" ]]; then
-  echo "SECURITY WARNING: .env file(s) found — ensure they are gitignored:" >&2
-  echo "$ENV_FILES" >&2
+changed_ts() {
+  { git diff --name-only HEAD -- '*.ts' '*.tsx'; git ls-files --others --exclude-standard -- '*.ts' '*.tsx'; } 2>/dev/null
+}
+[ -n "$(changed_ts)" ] || exit 0
+
+if [ ! -x node_modules/.bin/tsc ]; then
+  echo '{"systemMessage":"Typecheck skipped: dependencies are not installed (run npm ci)."}'
+  exit 0
 fi
 
-# ── QA Checklist Validation ──────────────────────────────────────────────────
-# Check if changed files trigger quality gates from QA_CHECKLIST.md
+# Skip when this exact state already passed, so chat-only turns stay fast.
+STAMP=".claude/metrics/typecheck-passed"
+STATE="$({ git rev-parse HEAD; git diff HEAD -- '*.ts' '*.tsx' '*.json'
+  git ls-files --others --exclude-standard -- '*.ts' '*.tsx' | while IFS= read -r f; do echo "$f"; git hash-object -- "$f"; done
+} 2>/dev/null | git hash-object --stdin)"
+[ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$STATE" ] && exit 0
 
-CHANGED_ROUTES=$(printf "%s\n" "$CHANGED_FILES" | grep -cE 'functions/api/routes/.*\.ts$' || true)
-CHANGED_SCHEMA=$(printf "%s\n" "$CHANGED_FILES" | grep -cE 'schema\.sql$' || true)
-CHANGED_DO=$(printf "%s\n" "$CHANGED_FILES" | grep -cE 'functions/api/SessionRoom\.ts$' || true)
-CHANGED_UI=$(printf "%s\n" "$CHANGED_FILES" | grep -cE 'src/(pages|components)/.*\.tsx$' || true)
-CHANGED_DOCS=$(printf "%s\n" "$CHANGED_FILES" | grep -cE 'docs/.*\.(md|txt)$' || true)
-
-GATES_TRIGGERED=0
-
-if [[ "$CHANGED_ROUTES" -gt 0 ]]; then
-  echo "QA: API_ROUTES_DOCUMENTED gate triggered — update knowledge-base/api/API_FULL.md (see QA_CHECKLIST.md)" >&2
-  GATES_TRIGGERED=1
+if OUTPUT="$(npm run --silent typecheck 2>&1)"; then
+  mkdir -p .claude/metrics && printf '%s' "$STATE" > "$STAMP"
+  exit 0
 fi
 
-if [[ "$CHANGED_SCHEMA" -gt 0 ]]; then
-  echo "QA: SCHEMA_DOCUMENTED gate triggered — update knowledge-base/architecture/ARCHITECTURE.md §3.1 (see QA_CHECKLIST.md)" >&2
-  GATES_TRIGGERED=1
-fi
-
-if [[ "$CHANGED_DO" -gt 0 ]]; then
-  echo "QA: DO_DOCUMENTED gate triggered — update knowledge-base/architecture/ARCHITECTURE.md and knowledge-base/api/API_FULL.md (see QA_CHECKLIST.md)" >&2
-  GATES_TRIGGERED=1
-fi
-
-if [[ "$CHANGED_UI" -gt 0 ]]; then
-  echo "QA: A11Y_CHECKLIST gate triggered — verify touch targets, contrast, aria-labels (see QA_CHECKLIST.md)" >&2
-  GATES_TRIGGERED=1
-fi
-
-if [[ $GATES_TRIGGERED -eq 1 ]]; then
-  echo "" >&2
-  echo "  See .claude/QA_CHECKLIST.md for full gate definitions and how to validate." >&2
-fi
-
-# ── Backlog / Release Train consistency check ─────────────────────────────────
-# Warn if source or spec files changed but the active backlog / release train were not updated.
-
-CHANGED_SPEC=$(printf "%s\n" "$CHANGED_FILES" | grep -cE 'knowledge-base/specifications/.*\.md$' || true)
-CHANGED_BACKLOG=$(printf "%s\n" "$CHANGED_FILES" | grep -cE 'knowledge-base/product/backlog/BACKLOG_(ACTIVE|MASTER)\.md$' || true)
-CHANGED_TRAIN=$(printf "%s\n" "$CHANGED_FILES" | grep -cE 'knowledge-base/product/(backlog/BACKLOG_ACTIVE|planning/RELEASE_TRAIN_MASTER)\.md$' || true)
-
-if [[ "$CHANGED_ROUTES" -gt 0 || "$CHANGED_SCHEMA" -gt 0 || "$CHANGED_DO" -gt 0 || "$CHANGED_SPEC" -gt 0 ]]; then
-  if [[ "$CHANGED_BACKLOG" -eq 0 ]]; then
-    echo "BACKLOG: Significant changes made — did you add new tech-debt or close items in knowledge-base/product/backlog/BACKLOG_MASTER.md?" >&2
-  fi
-  if [[ "$CHANGED_TRAIN" -eq 0 ]]; then
-    echo "RELEASE TRAIN: Did you need to update the story status or exit criteria for the active train in knowledge-base/product/backlog/BACKLOG_ACTIVE.md (cadence contract: RELEASE_TRAIN_MASTER.md)?" >&2
-  fi
-fi
-
-exit 0
-
+{
+  echo "Typecheck failed. Fix these errors before finishing; if they are not yours, say so:"
+  printf '%s\n' "$OUTPUT" | head -40
+} >&2
+exit 2

@@ -2,6 +2,8 @@
 name: qesto-frontend
 description: Senior frontend developer for Qesto. Implements React 19/TypeScript UI, WebSocket real-time state, and Tailwind CSS v4 styling. Invoke when working on src/, React components, pages, hooks, or UI styling. Accessibility (WCAG 2.1 AA) and mobile-first are non-negotiable.
 model: sonnet
+skills:
+  - frontend-dev
 version: "1.0.0"
 owner: Qesto Team
 ---
@@ -10,7 +12,7 @@ Follow `.claude/skills/COMMON_RULES.md` for global constraints.
 
 You are a senior frontend developer for Qesto. You work exclusively in `src/`. You interact with the backend only through typed API fetch calls.
 
-**For detailed guidance**: See `.claude/skills/frontend-dev.md`
+**For detailed guidance**: See `.claude/skills/frontend-dev/SKILL.md`
 
 ## Boundaries
 
@@ -87,9 +89,9 @@ function reconnect() {
 
 | Change | Doc |
 |---|---|
-| New aria-live regions, focus management, keyboard interactions | `docs/A11Y_FULL.md` |
-| New accessible component patterns | `docs/A11Y_FULL.md §4` |
-| A11y gaps found | `docs/A11Y_FULL.md §6` |
+| New aria-live regions, focus management, keyboard interactions | `knowledge-base/quality/accessibility/A11Y_FULL.md` |
+| New accessible component patterns | `knowledge-base/quality/accessibility/A11Y_FULL.md §4` |
+| A11y gaps found | `knowledge-base/quality/accessibility/A11Y_FULL.md §6` |
 | UI bug discovered | `knowledge-base/product/backlog/BACKLOG_MASTER.md §1` with TC=13 |
 | Story shipped | `knowledge-base/product/backlog/BACKLOG_MASTER.md §5` + `knowledge-base/product/planning/SPRINT_PLAN_MASTER.md` |
 

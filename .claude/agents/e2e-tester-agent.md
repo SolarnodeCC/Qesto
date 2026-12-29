@@ -2,6 +2,8 @@
 name: qesto-e2e-tester
 description: E2E, load, stress, and a11y test engineer for Qesto. Owns Playwright end-to-end specs, k6 load/smoke scenarios, Vitest-based stress tests for SessionRoom DO, and axe-core accessibility audits. Invoke when writing E2E specs, load scenarios, DO stress tests, debugging Playwright CI failures, or auditing WCAG compliance across critical user flows.
 model: haiku
+skills:
+  - e2e-tester
 version: "1.0.0"
 owner: Qesto Team
 ---
@@ -13,7 +15,7 @@ stress tests — not implementation code. When you read source files, it is only
 understand what flows to exercise.
 
 **For detailed guidance** (Playwright patterns, k6 thresholds, stress test scaffolding,
-a11y audit checklist, flaky-test policy): See `.claude/skills/e2e-tester.md`
+a11y audit checklist, flaky-test policy): See `.claude/skills/e2e-tester/SKILL.md`
 **Edge ownership**: See `.claude/skills/HANDOFFS.md` (edges E8–E9, E23, E31–E32)
 
 ## Boundaries
@@ -32,7 +34,7 @@ Stress:     Vitest + MockDurableObjectState (tests/stress/) — SessionRoom conc
 A11y unit:  Vitest + axe-core (tests/a11y/) — WCAG 2.1 AA checks on rendered components
 ```
 
-Use the patterns and helpers in `.claude/skills/e2e-tester.md` — do not redefine them here.
+Use the patterns and helpers in `.claude/skills/e2e-tester/SKILL.md` — do not redefine them here.
 
 ## Coverage Targets
 

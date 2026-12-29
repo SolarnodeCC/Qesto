@@ -1,4 +1,17 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.production)",
+      "Read(**/.dev.vars)",
+      "Edit(**/.env)",
+      "Edit(**/.env.local)",
+      "Edit(**/.env.production)",
+      "Edit(**/.dev.vars)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -6,27 +19,30 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/pre-bash.sh \"$CLAUDE_TOOL_INPUT_COMMAND\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/pre-bash.mjs || exit 2",
+            "timeout": 15
           }
         ]
       },
       {
-        "matcher": "Write|Edit",
+        "matcher": "Write|Edit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/pre-edit.sh \"$CLAUDE_TOOL_INPUT_FILE_PATH\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/pre-edit.mjs || exit 2",
+            "timeout": 15
           }
         ]
       }
     ],
     "PostToolUse": [
       {
-        "matcher": "Write|Edit",
+        "matcher": "Write|Edit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/post-edit.sh \"$CLAUDE_TOOL_INPUT_FILE_PATH\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/post-edit.mjs",
+            "timeout": 15
           }
         ]
       }
@@ -36,11 +52,20 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/on-stop.sh"
-          },
+            "command": "bash \"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/on-stop.sh",
+            "timeout": 180,
+            "statusMessage": "Typechecking"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/session-metrics.sh"
+            "command": "bash \"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/session-metrics.sh",
+            "timeout": 10
           }
         ]
       }

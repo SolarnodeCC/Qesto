@@ -1,5 +1,5 @@
 # QA_CHECKLIST — Unified Quality Gates
-# VERSION: v1.0.0
+# VERSION: v1.1.0
 # OWNER: QA Lead
 # SCOPE: Pre-commit, pre-push validation
 
@@ -112,8 +112,8 @@ This is the **single source of truth** for quality gate enforcement. All hooks a
     },
     {
       "id": "ROUTES_MOUNTED",
-      "name": "New routes mounted in [[route]].ts",
-      "command": "grep -l 'app.use.*Routes' functions/api/[[route]].ts 2>/dev/null | wc -l",
+      "name": "New routes mounted in functions/api/app.ts",
+      "command": "grep -nE 'mount[A-Za-z0-9]+Routes\\(app\\)' functions/api/app.ts",
       "blocking": true,
       "scope": ["functions/api/routes/**/*.ts"],
       "description": "All route files must be imported and mounted in the main handler"
@@ -141,22 +141,15 @@ This is the **single source of truth** for quality gate enforcement. All hooks a
 | `scope` | Glob patterns that trigger this gate |
 | `reminder` | Message shown when gate is triggered |
 
-## How Hooks Use This
+## How This Is Enforced
 
-**pre-bash.sh** (on `git commit`):
-```bash
-# Loop through gates and validate
-```
+- **Hooks** cover a subset: `pre-bash.sh` blocks a commit that contains skipped tests,
+  `post-edit.sh` blocks live key patterns and adds documentation reminders, and `on-stop.sh`
+  runs the typecheck when TypeScript files changed.
+- **CI** (`ops/ci/quality-gates.sh`) runs the full set of automated checks.
+- **Manual gates** are signed off in the PR description.
 
-**post-edit.sh** (after Write|Edit):
-```bash
-# Show reminders for manual gates triggered by this file
-```
-
-**on-stop.sh** (before session ends):
-```bash
-# Final checklist: did dev complete all gates?
-```
+The JSON above is a reference list; hooks do not parse it.
 
 ## Enforcement Rules
 
@@ -167,14 +160,15 @@ This is the **single source of truth** for quality gate enforcement. All hooks a
 
 ## Example: Backend Route Commit
 
-Changed file: `functions/api/routes/decisions.routes.ts`
+Changed file: `functions/api/routes/<domain>.ts`
 
 Triggered gates:
 - ✓ `TESTS_PASS` — must pass
 - ✓ `TYPE_CHECK` — must pass
-- ✓ `ROUTES_MOUNTED` — validate it's imported in `[[route]].ts`
+- ✓ `ROUTES_MOUNTED` — validate it's imported in `functions/api/app.ts`
 - ⓘ `API_ROUTES_DOCUMENTED` — reminder to update `knowledge-base/api/API_FULL.md`
-- ⓘ `TEST_COVERAGE` — reminder to add `tests/unit/decisions.test.ts`
+- ⓘ `TEST_COVERAGE` — reminder to add `tests/unit/<domain>.test.ts`
 
 ## Change Log
+- 2026-12-28: v1.1.0 — described actual enforcement; fixed the route-mount check
 - 2026-04-11: Created unified checklist v1.0.0

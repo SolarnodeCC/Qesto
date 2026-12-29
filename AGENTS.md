@@ -15,7 +15,7 @@ Read [`agent/JANKURAI_STANDARD.md`](./agent/JANKURAI_STANDARD.md) first. Proof l
 - **KV**: USERS_KV, SESSIONS_KV, TEAMS_KV, TEMPLATES_KV, DECISIONS_KV, AUDIT_KV, ACTIONS_KV (+ others in `wrangler.toml`)
 - **Durable Objects**: SESSION_ROOM (class `SessionRoom`) voor realtime sessie state
 - **Vectorize**: DECISIONS_VECTORIZE (qesto-decisions), HELP_VECTORIZE (qesto-help), KB_VECTORIZE (qesto-kb-production) — alle **1024 dimensies, cosine, `@cf/baai/bge-m3`**
-- **AI**: Workers AI via `c.env.AI.run()` — gebruik NOOIT externe Anthropic API calls
+- **AI**: Workers AI via `runAI()` (`functions/api/lib/ai/ai-gateway.ts`) — gebruik NOOIT externe Anthropic API calls
 - **Email**: Resend — **active** in production (`RESEND_API_KEY` set; `RESEND_FROM=Qesto <login@qesto.cc>`), zie `functions/api/lib/email.ts` / magic-link routes
 - **Payments**: Stripe code + price IDs in `wrangler.toml [vars]` — **gated off** in production (`STRIPE_PAYMENTS_ENABLED=false`)
 - **Auth**: Magic link (JWT) primary; SAML SSO **code present but gated off** (`SAML_SSO_ENABLED=false`) — zie `functions/api/lib/saml.ts` / auth routes
@@ -90,7 +90,7 @@ Dashboard-only Git integrations and open clickops (#881): see
 
 ### SEO audits (claude-seo in Cursor)
 
-Qesto vendors [claude-seo](https://github.com/AgriciDaniel/claude-seo) for parallel SEO analysis. Cursor Cloud Agents read `.claude/agents/seo-*-agent.md` and `.claude/skills/seo-audit.md`.
+Qesto vendors [claude-seo](https://github.com/AgriciDaniel/claude-seo) for parallel SEO analysis. Cursor Cloud Agents read `.claude/agents/seo-*-agent.md` and `.claude/skills/seo-audit/SKILL.md`.
 
 **One-time setup:**
 ```bash
@@ -107,7 +107,7 @@ npm run seo:doctor   # verify runtime ready
 /seo geo https://qesto.cc
 ```
 
-**Cursor subagents:** `qesto-seo-audit` (orchestrator), `qesto-seo-technical`, `qesto-seo-content`, `qesto-seo-schema`, `qesto-seo-sitemap`, `qesto-seo-geo`, `qesto-seo-competitor-pages`, `qesto-seo-reviewer` (Qesto governance). Full routing: `.claude/skills/seo-audit.md`.
+**Cursor subagents:** `qesto-seo-audit` (orchestrator), `qesto-seo-technical`, `qesto-seo-content`, `qesto-seo-schema`, `qesto-seo-sitemap`, `qesto-seo-geo`, `qesto-seo-competitor-pages`, `qesto-seo-reviewer` (Qesto governance). Full routing: `.claude/skills/seo-audit/SKILL.md`.
 
 **Run bundled Python tools directly:**
 ```bash

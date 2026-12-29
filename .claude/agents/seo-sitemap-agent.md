@@ -2,6 +2,7 @@
 name: qesto-seo-sitemap
 description: XML sitemap and robots.txt specialist for Qesto in Cursor. Validates static and dynamic sitemaps, IndexNow, crawl directives. Uses claude-seo sitemap skill.
 model: sonnet
+disallowedTools: Write, Edit, NotebookEdit
 version: "1.0.0"
 owner: Growth Lead
 ---

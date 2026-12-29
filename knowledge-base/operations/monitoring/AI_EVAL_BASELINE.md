@@ -54,4 +54,4 @@ samples. `npm run test:eval`: **194 → 213 green**.
 3. New AI features get their own `*.eval.test.ts` + fixture pair in
    `tests/eval/` and a row in the table above.
 
-See CLAUDE.md hard rule 6 and `.claude/skills/ai-engineering.md` § Evals.
+See CLAUDE.md hard rule 6 and `.claude/skills/ai-engineer/SKILL.md` § Evals.

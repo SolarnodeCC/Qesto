@@ -2,6 +2,7 @@
 name: qesto-seo-competitor-pages
 description: Competitor comparison page SEO specialist for Qesto in Cursor. Plans and audits /vs/[competitor] pages, keyword intent, hub linking, compliance-safe positioning. Uses claude-seo competitor-pages skill plus Qesto market validation docs.
 model: sonnet
+disallowedTools: Write, Edit, NotebookEdit
 version: "1.0.0"
 owner: Growth Lead
 ---

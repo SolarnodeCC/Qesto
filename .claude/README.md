@@ -1,56 +1,78 @@
 # Qesto — Claude Code Configuration (`.claude/`)
 
-This is the prompt-asset layer for Qesto's AI agent framework (L2–L4 in `CLAUDE.md`).
-It is **deliberately lean and convention-driven**: a small, owned, versioned set of
-agents and skills, with every convention enforced in CI so it cannot silently drift.
+A small, owned, versioned set of agents, skills, rules and hooks. `npm run check:claude-config`
+enforces the conventions in CI. Project-wide context is in [`CLAUDE.md`](../CLAUDE.md).
 
 ## Layout
 
-| Path | What | Count |
+| Path | What |
+|---|---|
+| `skills/<name>/SKILL.md` | Role knowledge, loaded on `/name` or when relevant. Long detail goes in `references/`. |
+| `skills/{COMMON_RULES,HANDOFFS,OWNERS}.md` | Shared reference files, not skills: global invariants, cross-role handoffs, ownership. |
+| `agents/*.md` | Sub-agents. Each preloads its matching skill with `skills:`. |
+| `rules/*.md` | Rules that load only when Claude touches files matching their `paths:`. |
+| `hooks/` | Guards and automation, wired up in `settings.json`. |
+| `schemas/*.json` | Structured-output schemas (ADR, API contract, story). |
+| `settings.json` | Shared hooks and permissions. `settings.local.json` is per developer (gitignored). |
+
+Only `skills/<name>/SKILL.md` loads as a skill. A flat `skills/<name>.md` is ignored by Claude Code.
+
+## Skills
+
+| Command | Covers |
+|---|---|
+| `/ai-engineer` | Workers-AI craft: prompts, RAG/retrieval quality, evals, AI guardrails |
+| `/ai-strategy` | AI feature advisory, maturity scoring, 4-week action plans |
+| `/analytics` | AE queries, conversion funnel, platform metrics |
+| `/architect` | system design, data model, ADRs |
+| `/backend-dev` | functions/api/, KV, D1, DO, integrations |
+| `/devops` | deployment, wrangler, CF infra, secrets, monitoring |
+| `/e2e-tester` | Playwright E2E, k6 load, DO stress, axe a11y |
+| `/frontend-dev` | src/, React, Tailwind, WebSocket UI |
+| `/i18n` | translations, key extraction, EN/NL/ES/DE/FR |
+| `/investigate` | DO/WebSocket root-cause analysis, 5-step debug protocol |
+| `/knowledge` | KB integrity, requirement traceability, KB→Vectorize lifecycle, kb_search |
+| `/market-research` | competitors, ICP/competitor source of truth, pulse |
+| `/marketing` | top-of-funnel: CRO, copy, lifecycle email, SEO, content |
+| `/product-owner` | stories, backlog, AC |
+| `/release-notes` | customer-facing release notes at train closeout |
+| `/review` | code review gates, correctness, security, mobile/a11y |
+| `/sales` | deal cycle: discovery, MEDDICC, demos, objections, proposals |
+| `/security` | OWASP Top 10, STRIDE, GDPR, Stripe, SAML audits |
+| `/seo-audit` | claude-seo orchestrator: /seo audit, parallel specialists, SEO Health Score — Cursor + Cloud Agents |
+| `/seo-reviewer` | organic-visibility audit: crawl/index, technical/on-page SEO, intent, internal links, E-E-A-T |
+| `/tester` | Vitest, coverage, CI |
+
+## Model tiers
+
+Agent `model:` frontmatter is the source of truth. Main-agent dispatch should match work complexity to model.
+
+| Tier | Model | Agents | Work types |
+|---|---|---|---|
+| High | **opus** | `qesto-architect`, `qesto-backend`, `qesto-security`, `qesto-ai-strategy`, `qesto-ai-engineer`, `qesto-market-research` | System design, ADRs, schema migrations, Durable Object / WebSocket protocol, auth flows, OWASP/STRIDE audits, abuse-surface review, prompt/RAG/eval quality, deep competitive synthesis |
+| Medium | **sonnet** | `qesto-frontend`, `qesto-devops`, `qesto-analytics`, `qesto-sales`, `qesto-knowledge`, `qesto-seo-reviewer`, `qesto-seo-audit`, `qesto-seo-technical`, `qesto-seo-content`, `qesto-seo-schema`, `qesto-seo-sitemap`, `qesto-seo-geo`, `qesto-seo-competitor-pages` | React + Tailwind components, client WebSocket state, `wrangler.toml` env matrix, CI workflows, Analytics Engine queries, deal qualification + objection strategy, KB integrity + requirement traceability, organic-visibility / technical-SEO audits, claude-seo parallel dispatch |
+| Low | **haiku** | `qesto-tester`, `qesto-e2e-tester`, `qesto-product-owner`, `qesto-i18n`, `qesto-marketing` | Vitest scaffolding, Playwright E2E/load/stress/a11y specs, user stories, AC, key extraction, translation stubs, release notes, marketing copy |
+
+When the main agent needs a model not matching any sub-agent, invoke the sub-agent whose tier matches. Prefer Opus for anything touching edge runtime correctness (DO lifecycle, JWT, rate limits, multi-tenant isolation); prefer Haiku for template-heavy mechanical work.
+
+## Hooks
+
+| Hook | Event | Effect |
 |---|---|---|
-| `agents/*.md` | Role sub-agents (thin dispatchers). Frontmatter: `name`, `description`, `model`, `version`, `owner`. Each references `COMMON_RULES.md`. | 24 |
-| `skills/*.md` | Role knowledge packs (the depth behind each agent). | 27 |
-| `skills/COMMON_RULES.md` | **Single source of truth** for global invariants + the prompt-injection defense baseline. Agents inherit it by reference — never by copy. | 1 |
-| `skills/HANDOFFS.md` | Cross-role **edge ownership** graph (producer → artifact → consumer → owner). | 1 |
-| `skills/OWNERS.md` | Ownership matrix: every agent/skill → a DRI role. | 1 |
-| `hooks/*.sh` | L3 safety + observability hooks (PreToolUse / PostToolUse / Stop). | 5 |
-| `schemas/*.json` | Structured-output schemas (ADR, API contract, story). | 3 |
-| `settings.json` | Hook wiring (committed). `settings.local.json` is per-developer (gitignored). |
+| `pre-bash.mjs` | Before a Bash command | Blocks plain force-push, `--force-with-lease` to main/master, `--no-verify`, hard reset, `git clean -f`, recursive delete of source folders, inline secrets, destructive remote D1 statements, and commits containing skipped tests |
+| `pre-edit.mjs` | Before a file edit | Blocks `.env*`, `.dev.vars*` (except `.example`) and `node_modules/` |
+| `post-edit.mjs` | After a file edit | Flags key patterns; reminds Claude which docs to update |
+| `on-stop.sh` | End of a turn | Runs the typecheck when TypeScript files have uncommitted changes and returns errors to Claude |
+| `session-metrics.sh` | End of a session | Appends to `.claude/metrics/sessions.jsonl` (local only; read with `npm run claude:metrics`) |
 
-## Conventions (enforced)
+Writing a hook: input arrives as JSON on **stdin**, only **exit code 2** blocks, and stderr with exit
+code 0 never reaches Claude. The guards catch mistakes; they are not a sandbox. Behaviour is
+covered by `tests/unit/claude-hooks.test.ts`.
 
-`scripts/check-claude-config.mjs` (run via `npm run check:claude-config`, in `check:rc`
-and `ops/ci/quality-gates.sh`) fails the build unless:
+## Adding an agent or skill
 
-1. Every agent has `name` + `model` (`opus|sonnet|haiku`) + `version` + `owner` frontmatter.
-2. Every agent body references `COMMON_RULES.md` (the safety baseline).
-3. `OWNERS.md` and the filesystem are in sync **both ways** for agents and skills.
-4. No agent or skill links to a non-existent `.claude/skills/<x>.md`.
-5. `COMMON_RULES.md` and `HANDOFFS.md` carry `VERSION` + `OWNER` headers.
-6. `COMMON_RULES.md` still contains the prompt-injection / untrusted-content defense.
-
-**Adding an agent or skill?** Add the file, list it in `OWNERS.md`, (for agents) add the
-`COMMON_RULES.md` reference and full frontmatter, then run `npm run check:claude-config`.
-
-## Safety & governance
-
-- **Single-source policy.** Global rules live once in `COMMON_RULES.md`; agents reference
-  it. The prompt-injection defense baseline (rule 13) propagates to all agents with no
-  per-file copies — the anti-drift pattern, enforced by check #6 above.
-- **Safety hooks** (`pre-bash.sh`, `pre-edit.sh`, `post-edit.sh`) block force-push to main,
-  inline secrets, destructive D1 ops, and `rm -rf` of source dirs.
-- **Versioning.** `COMMON_RULES.md` / `HANDOFFS.md` are semver'd with a change log; agents
-  carry a `version`. Bump on change.
-
-## Observability
-
-The `session-metrics.sh` Stop hook appends one JSON line per session to
-`.claude/metrics/sessions.jsonl` (gitignored, local only): branch, HEAD sha, files changed,
-TS/TSX touches, insertions/deletions. Summarize with:
-
-```bash
-npm run claude:metrics
-```
-
-This gives the config layer a usage/activity signal for spotting unused assets and
-sizing change.
+1. Create `skills/<name>/SKILL.md` with `name` (same as the folder) and `description`, under 500
+   lines; or `agents/<x>-agent.md` with `name`, `description`, `model`, `version`, `owner`, `skills`
+   and a `COMMON_RULES.md` reference.
+2. List it in `skills/OWNERS.md`.
+3. Run `npm run check:claude-config`.

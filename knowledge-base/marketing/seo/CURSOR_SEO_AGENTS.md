@@ -22,7 +22,7 @@ Ask the agent in natural language or use claude-seo command syntax:
 | `/seo competitor-pages` | `qesto-seo-competitor-pages` |
 | Pre-publish marketing page review | `qesto-seo-reviewer` only |
 
-**Skill routing:** `.claude/skills/seo-audit.md`  
+**Skill routing:** `.claude/skills/seo-audit/SKILL.md`  
 **Agent definitions:** `.claude/agents/seo-*-agent.md`
 
 ## Parallel full audit (what runs)

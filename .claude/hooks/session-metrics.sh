@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# L3 Hook: Stop — Session observability.
-# Appends one JSON line per session-stop to .claude/metrics/sessions.jsonl so the
+# SessionEnd hook: session observability.
+# Appends one JSON line per session to .claude/metrics/sessions.jsonl so the
 # config layer has a usage/activity signal (which ECC has via cost-tracker /
 # metrics-bridge; Qesto previously had none). Local-only, never committed.
 #
@@ -8,11 +8,13 @@
 
 set +e
 
+cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
+
 METRICS_DIR=".claude/metrics"
 METRICS_FILE="$METRICS_DIR/sessions.jsonl"
 mkdir -p "$METRICS_DIR" 2>/dev/null
 
-# Stop hooks receive a JSON payload on stdin; capture session_id if jq is present.
+# Hooks receive a JSON payload on stdin; capture session_id if jq is present.
 STDIN_JSON="$(cat 2>/dev/null)"
 SESSION_ID=""
 if command -v jq >/dev/null 2>&1 && [ -n "$STDIN_JSON" ]; then
