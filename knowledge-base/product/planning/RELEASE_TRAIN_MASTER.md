@@ -262,7 +262,7 @@ See [`.claude/skills/HANDOFFS.md`](../../../.claude/skills/HANDOFFS.md) edges E3
 - [x] v7.0 GA exit criteria met (S99 engineering evidence 2026-06-19)
 - [x] RT-01 closed before RT-02 kickoff — **with recorded P0 exception** (CI green-rate blocked on GitHub billing; criterion transferred to `OPS-CI-RUNNER-01` in RT-02) — [`BACKLOG_AUDIT_2026-07-14.md`](../../quality/audits/BACKLOG_AUDIT_2026-07-14.md)
 - [x] ADR-0064 accepted before RT-03 promotion
-- [ ] Predictability scorecard ≥ 65 after RT-02 close — [`AGENT_PREDICTABILITY_SCORECARD.md`](../ai-context/research/AGENT_PREDICTABILITY_SCORECARD.md)
+- [ ] Predictability scorecard ≥ 65 after RT-02 close — [`AGENT_PREDICTABILITY_SCORECARD.md`](../../ai-context/research/AGENT_PREDICTABILITY_SCORECARD.md)
 - [x] RT-03 path (A vs B) decision criteria in [`BACKLOG_ACTIVE.md`](../backlog/BACKLOG_ACTIVE.md)
 - [x] `SPRINT85_99_PLAN.md` S91–S99 tail marked superseded
 

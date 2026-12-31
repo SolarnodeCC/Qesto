@@ -667,5 +667,5 @@ grep -A2 "\[triggers\]" wrangler.toml
 
 - [Phase 4: Automated KB Sync CLI](./KB_SYNC_CLI_PHASE4.md)
 - [KB Embedding (Phase 1)](./KB_EMBEDDING_PHASE1.md)
-- [Vectorize Setup](./VECTORIZE_SETUP.md)
+- [Vectorize Setup](VECTORIZE_INDEX_SETUP.md)
 - [Cloudflare Workers Cron](https://developers.cloudflare.com/workers/configuration/cron-triggers/)

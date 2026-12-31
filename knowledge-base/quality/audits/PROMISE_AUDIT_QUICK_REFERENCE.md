@@ -3,7 +3,7 @@
 **Last Updated:** 2026-07-01  
 **Review Status:** ✅ **CRITICAL COPY GAPS RESOLVED** — engineering enforcement tracked in GitHub issues
 
-> **Resolution log:** [`knowledge-base/quality/audits/PROMISE_AUDIT_RESOLUTION_2026-07-01.md`](./knowledge-base/quality/audits/PROMISE_AUDIT_RESOLUTION_2026-07-01.md)
+> **Resolution log:** [`knowledge-base/quality/audits/PROMISE_AUDIT_RESOLUTION_2026-07-01.md`](PROMISE_AUDIT_RESOLUTION_2026-07-01.md)
 
 ---
 

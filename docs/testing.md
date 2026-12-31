@@ -84,5 +84,5 @@ Structured API errors include `code`, `message`, `trace_id`, and `docs_url` hint
 ## References
 
 - [knowledge-base/quality/](../knowledge-base/quality/)
-- [VALIDATION_PATTERNS.md](./VALIDATION_PATTERNS.md)
-- [VALIDATION_STRATEGY.md](./VALIDATION_STRATEGY.md)
+- [VALIDATION_PATTERNS.md](../knowledge-base/architecture/VALIDATION_PATTERNS.md)
+- [VALIDATION_STRATEGY.md](../knowledge-base/architecture/VALIDATION_STRATEGY.md)

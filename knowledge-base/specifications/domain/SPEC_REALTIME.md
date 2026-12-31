@@ -34,7 +34,7 @@ _Repository hub: [Documentation map](../README.md)._
 ## Doc contract
 Message `type` strings + roles = **wire contract**; **SessionRoom.ts** wins on extra fields until spec updated.
 
-**LIVE spike (pre-build):** acceptance checklist → [includes/PREBUILD_AND_DELIVERY.md#live-spike-acceptance](includes/PREBUILD_AND_DELIVERY.md#live-spike-acceptance).
+**LIVE spike (pre-build):** acceptance checklist → [../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#live-spike-acceptance](../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#live-spike-acceptance).
 
 ## Readers (multi-lens · **Architect** = **Primary** for consistency)
 

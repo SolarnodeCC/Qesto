@@ -1,6 +1,6 @@
 # Deferred Refactoring Issues — Ready to File
 
-Companion to [`REFACTORING_AUDIT.md`](./REFACTORING_AUDIT.md) and [`REMEDIATION_PLAN.md`](./REMEDIATION_PLAN.md).
+Companion to [`REFACTORING_AUDIT_2026-07-08.md`](../knowledge-base/quality/audits/REFACTORING_AUDIT_2026-07-08.md) and [`REMEDIATION_PLAN.md`](../knowledge-base/quality/audits/REMEDIATION_PLAN.md).
 File these as GitHub issues for future release trains. Labels suggested: `tech-debt`, `backend`, severity label.
 
 ---

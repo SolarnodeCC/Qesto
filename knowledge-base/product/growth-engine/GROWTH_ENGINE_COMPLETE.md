@@ -355,7 +355,7 @@ workflow.queue_error                     — Workflow creation failed
 
 - **Spec:** [Growth Engine Architecture](./GROWTH_ENGINE_SETUP_STATUS.md)
 - **Testing:** [E2E Test Checklist](./PROVISIONING_GROWTH_ENGINE.md)
-- **Backlog:** [ARCH-HONO-01/02 (route ordering fixes)](./knowledge-base/product/backlog/BACKLOG_MASTER.md)
+- **Backlog:** [ARCH-HONO-01/02 (route ordering fixes)](../backlog/BACKLOG_MASTER.md)
 
 ---
 

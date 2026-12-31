@@ -240,7 +240,7 @@ All five surfaces were re-audited against WCAG 2.1 AAA ruleset (stricter than AA
 ## Cross-reference
 
 - **Spec:** [`/knowledge-base/specifications/domain/SPEC_FRONTEND.md`](../specifications/domain/SPEC_FRONTEND.md) — V7 UI component specs
-- **ADR:** [`/knowledge-base/adr/ADR-0066-xr-avatar-sync.md`](../adr/ADR-0066-xr-avatar-sync.md) — XR privacy & protocol
+- **ADR:** [`/knowledge-base/adr/ADR-0066-xr-avatar-sync.md`](../adr/ADR-0066-xr-spatial-session-beta.md) — XR privacy & protocol
 - **Prior soak:** [`/knowledge-base/operations/V70_RC_SOAK_EVIDENCE.md`](./V70_RC_SOAK_EVIDENCE.md) § XR flag-off (S97 baseline)
 - **Test files:**
   - A11y audit: `/tests/a11y/v70-wcag-aaa-reattest.test.ts` (14 tests, all green)

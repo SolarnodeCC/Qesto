@@ -4,6 +4,8 @@
 > Excludes `node_modules/`, build/vendor trees, license boilerplate, and non-doc `.txt` (robots, quarantine, verification tokens).
 > `CHANGELOG.md` files are listed as documents; auto-generated changelog *entries* older than 90 days were not expanded into this index.
 > **No existing documentation was modified or moved** — this file is an audit artifact only.
+>
+> **Remediation (2026-12-31):** findings in *Needs Attention* were addressed on branch `cursor/docs-remediation-secure-bfbf`. See the updated Needs Attention section for residual risk. Re-run a full inventory before treating file counts as current.
 
 ## Summary
 
@@ -641,7 +643,7 @@
 | [`knowledge-base/quality/audits/error-flow-audit.md`](knowledge-base/quality/audits/error-flow-audit.md) | Error Flow Audit — Qesto Backend | 2026-05-11 | Current |
 | [`knowledge-base/quality/audits/error-handling-audit.md`](knowledge-base/quality/audits/error-handling-audit.md) | Error Handling Audit — Qesto Backend | 2026-05-11 | Current |
 | [`knowledge-base/quality/audits/naming-readability-audit.md`](knowledge-base/quality/audits/naming-readability-audit.md) | Naming Conventions & Readability Audit | 2026-05-11 | Current |
-| [`knowledge-base/quality/audits/remediation-plan.md`](knowledge-base/quality/audits/remediation-plan.md) | Audit Remediation Plan — Dependency-Safe Execution | 2026-05-11 | Current |
+| [`knowledge-base/quality/audits/remediation-plan-ws1-ws4-historical.md`](knowledge-base/quality/audits/remediation-plan-ws1-ws4-historical.md) | Audit Remediation Plan — Dependency-Safe Execution (archived WS1–WS4) | 2026-05-11 | Current |
 | [`knowledge-base/quality/audits/resilience-audit.md`](knowledge-base/quality/audits/resilience-audit.md) | System Resilience Audit | 2026-05-11 | Current |
 | [`knowledge-base/quality/audits/workstream-outstanding.md`](knowledge-base/quality/audits/workstream-outstanding.md) | Outstanding Work Across All Audit Workstreams | 2026-05-11 | Current |
 | [`knowledge-base/quality/audits/workstream-progress.md`](knowledge-base/quality/audits/workstream-progress.md) | Audit Workstream Progress | 2026-05-11 | Current |
@@ -678,74 +680,28 @@
 
 ## Needs Attention
 
-Ordered by severity (High → Low).
+Status after the 2026-12-31 remediation pass. Original 2026-09-02 findings are retained as history in git (`9b5dbae2`).
 
-### 1. [High] Duplicate architecture entry points
+### Fixed
 
-`docs/architecture.md` and `knowledge-base/architecture/ARCHITECTURE.md` both describe the runtime stack. `docs/README.md` points agents at short paths while declaring KB canonical — high drift risk.
+1. **Architecture SSOT** — `docs/architecture.md` is now an agent short-path; canonical text is `knowledge-base/architecture/ARCHITECTURE.md`.
+2. **Migrated `docs/` links** — refactoring/validation/ADR-0068–0070 links retargeted to in-tree KB files.
+3. **Broken `.md` links** — internal markdown targets repaired or pointed at explicit stubs (no invented runbooks).
+4. **Remediation case collision** — `remediation-plan.md` renamed to `remediation-plan-ws1-ws4-historical.md`.
+5. **Missing subsystem READMEs** — added for `functions/`, `functions/api/`, `worker/`, `migrations/`, `scripts/`, `tools/`, `packages/sdk-python/`.
+6. **Security supersession** — [`SECURITY_BASELINE.md`](knowledge-base/security/SECURITY_BASELINE.md) is the current pointer; dated audits remain evidence.
+7. **Design-system drift** — `docs/README.md` no longer claims the retired `design-tokens.json` pipeline; archive copy is bannered.
+8. **Vectorize dims** — already 1024-d on current `main` (`AGENTS.md` + code constants).
+9. **Clippy / Platformbeheer** — [`CLIPPY_INDEX.md`](knowledge-base/operations/help-assistant/CLIPPY_INDEX.md) and [`SPEC_PLATFORM_ADMIN.md`](knowledge-base/specifications/product/SPEC_PLATFORM_ADMIN.md).
+10. **Sprint vs train** — planning/sprints hubs + `SPRINT_PLAN_MASTER.md` banner point at release trains.
 
-### 2. [High] Broken links to docs migrated out of `docs/`
+### Residual (do not paper over)
 
-`docs/refactoring-deferred-issues.md` → missing `./REFACTORING_AUDIT.md`, `./REMEDIATION_PLAN.md`. `docs/testing.md` → missing `VALIDATION_PATTERNS.md`, `VALIDATION_STRATEGY.md`. ADRs 0068–0070 link to repo-root `REFACTORING_AUDIT.md` (file lives under `knowledge-base/quality/audits/`).
-
-### 3. [High] Broken internal markdown links (114 occurrences, 66 unique targets)
-
-Most frequent broken targets:
-- `includes/PREBUILD_AND_DELIVERY.md` ← 17 ref(s), e.g. `knowledge-base/specifications/SPEC_INDEX.md`
-- `./README.md` ← 13 ref(s), e.g. `knowledge-base/ai-context/research/SKILLS_WAVE1_EXECUTION.md`
-- `../../REFACTORING_AUDIT.md` ← 3 ref(s), e.g. `knowledge-base/adr/ADR-0068-workers-ai-gateway-facade.md`
-- `../../operations/reliability/DR_DRILL_S98.md` ← 3 ref(s), e.g. `knowledge-base/product/backlog/BACKLOG_MASTER.md`
-- `./REFACTORING_AUDIT.md` ← 2 ref(s), e.g. `docs/refactoring-deferred-issues.md`
-- `../operations/DR_DRILL_ANNUAL_V7_2026.md` ← 2 ref(s), e.g. `knowledge-base/adr/ADR-0063-v7-platform-certification.md`
-- `CLAUDE.md` ← 2 ref(s), e.g. `knowledge-base/archive/_README.md`
-- `./KB_EMBEDDING_PHASE1.md` ← 2 ref(s), e.g. `knowledge-base/operations/deployment/KB_SYNC_CLI_PHASE4.md`
-- `./VECTORIZE_SETUP.md` ← 2 ref(s), e.g. `knowledge-base/operations/deployment/KB_SYNC_CLI_PHASE4.md`
-- `spec/SPEC_PRODUCT.md` ← 2 ref(s), e.g. `knowledge-base/operations/incidents/RUNBOOKS.md`
-- `../../../.claude/skills/HANDOFFS.md` ← 2 ref(s), e.g. `knowledge-base/product/backlog/BACKLOG_ACTIVE.md`
-- `../../operations/reliability/RC_SOAK_S98.md` ← 2 ref(s), e.g. `knowledge-base/product/backlog/BACKLOG_MASTER.md`
-- `../../quality/WCAG_AAA_ATTEST_S98.md` ← 2 ref(s), e.g. `knowledge-base/product/backlog/BACKLOG_MASTER.md`
-- `./knowledge-base/product/backlog/BACKLOG_MASTER.md` ← 2 ref(s), e.g. `knowledge-base/product/growth-engine/GROWTH_ENGINE_COMPLETE.md`
-- `./knowledge-base/product/planning/SPRINT60_70_PLAN.md` ← 2 ref(s), e.g. `knowledge-base/product/marketing/MARKETING_SPRINTS_71_80.md`
-
-### 4. [High] Duplicate remediation plan case-variants
-
-`knowledge-base/quality/audits/REMEDIATION_PLAN.md` and `remediation-plan.md` coexist. Case-insensitive filesystems will collide.
-
-### 5. [High] Missing READMEs for major code subsystems
-
-No README in `functions/`, `functions/api/`, `worker/`, `migrations/`, `scripts/`, `tools/`, `packages/sdk-python/`. Code present without colocated docs: Embed widget (`routes/embed*`), Ideate / Retro / EventAgenda / Federation / Marketplace pages, `SessionRoom` DO, `TemplateGenerationWorkflow`.
-
-### 6. [Medium] Overlapping sprint-plan corpus vs release-train cadence
-
-Large sets of `SPRINT*_IMPLEMENTATION_SPEC`, `SPRINT*_EXECUTION`, and overlapping range plans (`SPRINT81_85` / `SPRINT81_90` / `SPRINT85_99`). Active contract is release-train (`BACKLOG_ACTIVE.md`, `RELEASE_TRAIN_MASTER.md`, ADR-0067) — sprint docs can conflict.
-
-### 7. [Medium] Multiple security audit snapshots without supersession map
-
-`SECURITY_AUDIT_2026-07-08.md`, `SECURITY_AUDIT_2026-08-12.md`, `reviews/SECURITY_REVIEW_2026-06.md`, `reviews/SECURITY_AUDIT_FINDINGS.md` overlap without a baseline pointer.
-
-### 8. [Medium] Design-system documentation triplicated
-
-`SPEC_DESIGN_SYSTEM_OVERVIEW.md`, `governance/design-system/`, and `archive/design_files_redundant/DESIGN_SYSTEM.md`.
-
-### 9. [Medium] AGENTS.md vs CLAUDE.md Vectorize dimension conflict
-
-`AGENTS.md` documents DECISIONS_VECTORIZE as 768-d; `CLAUDE.md` documents Vectorize indexes as 1024-d (bge-m3).
-
-### 10. [Medium] Clippy / help-assistant and Platformbeheer naming gaps
-
-Help assistant split across `knowledge-base/help/` and `operations/help-assistant/` without a “Clippy” index. Admin/`Platformbeheer` surfaces exist in `src/pages/AdminDashboard.tsx` and design-system admin kits but lack a clearly named product spec.
-
-### 11. [Medium] 81 orphaned docs
-
-Not linked and not listed from a parent README (archive + one-off reports dominate). Examples: `knowledge-base/adr/ADR-0054-cadence-9-governance.md`, `knowledge-base/api/DEVELOPER_COMMUNITY.md`, `knowledge-base/product/ENTERPRISE_FEATURE_REVIEW.md`, `knowledge-base/product/planning/I18N_SPRINT_60_70_QUICKREF.md`, `knowledge-base/product/planning/S19_KPI_BASELINE.md`, `knowledge-base/product/planning/SPRINT51_60_PLAN.md`, `knowledge-base/product/planning/SPRINT85_99_PLAN.md`, `knowledge-base/product/planning/sprints/SPRINT19_COMPLETION_SPEC.md`, `knowledge-base/product/planning/sprints/SPRINT20_READINESS_SPEC.md`, `knowledge-base/product/planning/sprints/SPRINT21_IMPLEMENTATION_SPEC.md` … +71 more
-
-### 12. [Low] Sprint / Notion language remains in active trees
-
-`archive/notion-import/` retained; many active docs still use sprint cadence language despite ADR-0067.
-
-### 13. [Low] Stale heuristic rarely fires (repo git age < 6 months)
-
-Oldest git-touched doc ≈ 2026-04-18. KB migration refreshed paths; rely on frontmatter `status` and `archive/` for obsolescence.
+1. **[High] Missing primary evidence** — `SEC_PEN6_RESULTS.md` and `JANURAI_AUDIT_2026_06_15.md` were never in git. Stubs are pointers only; retrieve originals from the security owner.
+2. **[High] Cloudflare Access runbook absent** — `CF_ACCESS_SETUP.md` is a no-invented-policy pointer. Access rules live in the Zero Trust dashboard.
+3. **[Medium] Sprint corpus still large** — historical sprint specs remain for traceability; they are indexed, not deleted.
+4. **[Medium] Archive / notion-import** — retained on purpose; not embedded in KB RAG.
+5. **[Low] This index is a snapshot** — new files from this remediation are not all row-listed; regenerate before using counts as inventory truth.
 
 ---
 

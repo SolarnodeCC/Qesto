@@ -18,6 +18,8 @@ relates_to:
 
 # Qesto — Sprint Plan (5-Sprint Roadmap)
 
+> **Pedagogical / historical.** Active delivery cadence is release trains: [`RELEASE_TRAIN_MASTER.md`](./RELEASE_TRAIN_MASTER.md), [`BACKLOG_ACTIVE.md`](../backlog/BACKLOG_ACTIVE.md), ADR-0067. Do not treat sprint numbers here as the current planning contract.
+
 _Document contract: This file is a **reference sequencing model** (releases **v0.1.0 → v0.5.0**) for dependencies, sizing, and sprint mechanics. The **shipped product** is **v2.x** — see [`ROADMAP_FULL.md`](../roadmap/ROADMAP_FULL.md) and [`SPEC.md`](../../specifications/product/SPEC_PRODUCT.md) for live capability status. For committed incremental work, use [`BACKLOG.md`](../backlog/BACKLOG_MASTER.md) (including §12) and [`ARCHIVED_SPRINTS.md`](../releases/ARCHIVED_SPRINTS.md). **Documentation map:** [`README.md`](./README.md)._
 
 _Last updated: 2026-05-01 (UTC)_

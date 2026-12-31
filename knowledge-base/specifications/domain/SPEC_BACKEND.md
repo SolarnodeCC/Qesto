@@ -69,7 +69,7 @@ _Repository hub: [Documentation map](../README.md)._
 
 **Route inventory tables below are authoritative** (no row counts maintained in prose).
 
-**Pre-build abuse surface:** design-time checklist for `A` / public routes → [includes/PREBUILD_AND_DELIVERY.md#abuse-and-public-endpoints](includes/PREBUILD_AND_DELIVERY.md#abuse-and-public-endpoints) (details remain in this file’s route tables + public-write contracts).
+**Pre-build abuse surface:** design-time checklist for `A` / public routes → [../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#abuse-and-public-endpoints](../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#abuse-and-public-endpoints) (details remain in this file’s route tables + public-write contracts).
 
 ## Readers (multi-lens · **Architect** = **Primary** for tradeoffs)
 

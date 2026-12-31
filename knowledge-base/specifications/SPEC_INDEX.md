@@ -39,23 +39,24 @@ All specs are optimized for:
 - ✅ **Maintainability**: Single source of truth per domain
 - ✅ **Readers ladder**: Each `SPEC_*.md` opens with **Doc contract** + **Readers** table — **Architect** row is always **Primary** for tradeoffs; **Backend**, **Frontend**, **UI**, **Cloudflare**, **API/middleware** rows say what to skim first
 - ✅ **AI usage recipe**: Each domain spec ends with copy-paste prompt lines + a short **trust checklist** (anchors, verbs, hostnames)
-- ✅ **Pre-build include**: [includes/PREBUILD_AND_DELIVERY.md](includes/PREBUILD_AND_DELIVERY.md) — scope, LIVE spike, gates, abuse reminders, retention intent, golden path, ADR index
+- ✅ **Pre-build include**: [../metadata/spec-includes/PREBUILD_AND_DELIVERY.md](../metadata/spec-includes/PREBUILD_AND_DELIVERY.md) — scope, LIVE spike, gates, abuse reminders, retention intent, golden path, ADR index
 
 ---
 
 ## Before you start building
 
-Read the canonical include first: **[includes/PREBUILD_AND_DELIVERY.md](includes/PREBUILD_AND_DELIVERY.md)**.
+Read the canonical include first: **[../metadata/spec-includes/PREBUILD_AND_DELIVERY.md](../metadata/spec-includes/PREBUILD_AND_DELIVERY.md)**.
 
 | Question | Jump to |
 |----------|---------|
-| What do we ship first? | [Vertical slice](includes/PREBUILD_AND_DELIVERY.md#vertical-slice-v1-scope) · [Principles](includes/PREBUILD_AND_DELIVERY.md#pre-build-and-delivery-principles) |
-| When is LIVE “proven enough”? | [LIVE spike acceptance](includes/PREBUILD_AND_DELIVERY.md#live-spike-acceptance) + [SPEC_REALTIME.md](SPEC_REALTIME.md) |
-| Environments, CI, secrets, health? | [Pre-production gates](includes/PREBUILD_AND_DELIVERY.md#pre-production-gates) + [SPEC_DEPLOYMENT.md](SPEC_DEPLOYMENT.md) |
-| Public / anonymous abuse surface? | [Abuse table](includes/PREBUILD_AND_DELIVERY.md#abuse-and-public-endpoints) + [SPEC_BACKEND.md](SPEC_BACKEND.md) |
-| Data retention / TTL intent? | [Retention](includes/PREBUILD_AND_DELIVERY.md#retention-and-deletion-intent) + [SPEC_DATAMODEL.md](SPEC_DATAMODEL.md) |
-| One local dev path? | [Golden path](includes/PREBUILD_AND_DELIVERY.md#golden-path-local) |
+| What do we ship first? | [Vertical slice](../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#vertical-slice-v1-scope) · [Principles](../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#pre-build-and-delivery-principles) |
+| When is LIVE “proven enough”? | [LIVE spike acceptance](../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#live-spike-acceptance) + [SPEC_REALTIME.md](domain/SPEC_REALTIME.md) |
+| Environments, CI, secrets, health? | [Pre-production gates](../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#pre-production-gates) + [SPEC_DEPLOYMENT.md](domain/SPEC_DEPLOYMENT.md) |
+| Public / anonymous abuse surface? | [Abuse table](../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#abuse-and-public-endpoints) + [SPEC_BACKEND.md](domain/SPEC_BACKEND.md) |
+| Data retention / TTL intent? | [Retention](../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#retention-and-deletion-intent) + [SPEC_DATAMODEL.md](domain/SPEC_DATAMODEL.md) |
+| One local dev path? | [Golden path](../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#golden-path-local) |
 | **Build UI / apply design system?** | [WEBSITE_DESIGN_SPEC.md](./product/WEBSITE_DESIGN_SPEC.md) (colour, typography, spacing, component specs, motion, KPIs) · tokens in `src/styles.css` (`@theme`) + `src/styles/tokens.css` |
+| **Platform admin (Platformbeheer)?** | [SPEC_PLATFORM_ADMIN.md](./product/SPEC_PLATFORM_ADMIN.md) — `/admin`, `platform_roles`, not team ownership |
 
 ---
 
@@ -64,7 +65,7 @@ Read the canonical include first: **[includes/PREBUILD_AND_DELIVERY.md](includes
 ### 🏗️ **SPEC_CORE.md** — Architecture & Design Fundamentals
 **Purpose**: Top-level system overview, design decisions, constraints.
 
-**Readers**: Architect (Primary) + five role lenses — see doc header in [SPEC_CORE.md](SPEC_CORE.md).
+**Readers**: Architect (Primary) + five role lenses — see doc header in [SPEC_CORE.md](domain/SPEC_CORE.md).
 
 **Key Sections**:
 - System architecture diagram (browser → Pages Functions → D1/KV/DO)
@@ -146,7 +147,7 @@ Read the canonical include first: **[includes/PREBUILD_AND_DELIVERY.md](includes
 ### 🔌 **SPEC_BACKEND.md** — API Routes, Services, Middleware
 **Purpose**: Route inventory (tables authoritative), middleware order, envelopes, AuthZ legend.
 
-**Readers**: Architect (Primary) + API/middleware **Lead** — see doc header in [SPEC_BACKEND.md](SPEC_BACKEND.md).
+**Readers**: Architect (Primary) + API/middleware **Lead** — see doc header in [SPEC_BACKEND.md](domain/SPEC_BACKEND.md).
 
 **Key Sections**:
 - **Contract header** + **AuthZ legend** (`A` … `WSV`) + **Readers** table
@@ -179,7 +180,7 @@ Read the canonical include first: **[includes/PREBUILD_AND_DELIVERY.md](includes
 ### ⚡ **SPEC_REALTIME.md** — WebSocket, Durable Objects, Live Sessions
 **Purpose**: Real-time communication, SessionRoom DO internals, WebSocket protocol, session modes.
 
-**Readers**: Architect (Primary) + DO/WebSocket lenses — see doc header in [SPEC_REALTIME.md](SPEC_REALTIME.md).
+**Readers**: Architect (Primary) + DO/WebSocket lenses — see doc header in [SPEC_REALTIME.md](domain/SPEC_REALTIME.md).
 
 **Key Sections**:
 - WebSocket protocol (connection URL, handshake, close codes)
@@ -205,7 +206,7 @@ Read the canonical include first: **[includes/PREBUILD_AND_DELIVERY.md](includes
 ### 🔗 **SPEC_INTEGRATIONS.md** — Payments, AI, Auth, Email, Chat
 **Purpose**: Third-party service integrations (Stripe, Workers AI, OAuth, SAML, email, Slack, Teams, etc.).
 
-**Readers**: Architect (Primary) + vendor integration leads — see doc header in [SPEC_INTEGRATIONS.md](SPEC_INTEGRATIONS.md).
+**Readers**: Architect (Primary) + vendor integration leads — see doc header in [SPEC_INTEGRATIONS.md](domain/SPEC_INTEGRATIONS.md).
 
 **Key Sections**:
 - **Stripe**: Checkout, customer portal, webhook handlers (idempotent), subscription states
@@ -230,7 +231,7 @@ Read the canonical include first: **[includes/PREBUILD_AND_DELIVERY.md](includes
 ### 🚀 **SPEC_DEPLOYMENT.md** — Build, Config, Secrets, CI/CD, Monitoring
 **Purpose**: Build pipeline, Cloudflare configuration, secrets management, CI/CD, monitoring.
 
-**Readers**: Architect (Primary) + Cloudflare **Lead** — see doc header in [SPEC_DEPLOYMENT.md](SPEC_DEPLOYMENT.md).
+**Readers**: Architect (Primary) + Cloudflare **Lead** — see doc header in [SPEC_DEPLOYMENT.md](domain/SPEC_DEPLOYMENT.md).
 
 **Key Sections**:
 - **Build Process**: Local development (npm run dev), production build (Vite + Wrangler)
@@ -350,7 +351,7 @@ When navigation or **planning truth hierarchy** changes, update **[`../README.md
 6. **New message type**: Update SPEC_REALTIME.md WebSocket section
 7. **Architecture decision**: Update SPEC_CORE.md & reference relevant spec
 8. **Role ownership shifts** (e.g. WS-only mutation policy): tweak the **Readers** table in the affected `SPEC_*.md` (Architect row stays Primary unless governance changes)
-9. **Pre-build / sequencing policy changes** (v1 slice, spike criteria, prod gates): update [includes/PREBUILD_AND_DELIVERY.md](includes/PREBUILD_AND_DELIVERY.md) and keep **INDEX → Before you start building** links valid
+9. **Pre-build / sequencing policy changes** (v1 slice, spike criteria, prod gates): update [../metadata/spec-includes/PREBUILD_AND_DELIVERY.md](../metadata/spec-includes/PREBUILD_AND_DELIVERY.md) and keep **INDEX → Before you start building** links valid
 10. **Design token or visual change**: Update [WEBSITE_DESIGN_SPEC.md](./product/WEBSITE_DESIGN_SPEC.md) and the `@theme` block in `src/styles.css` (the single hand-authored token source; the `design-tokens.json`/`tokens.ts` generator was retired)
 
 ### Update Frequency

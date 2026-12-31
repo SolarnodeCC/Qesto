@@ -17,13 +17,13 @@ relates_to:
 # Outstanding Work Across All Audit Workstreams
 
 **Date:** 2026-05-03 (WS5-WS6 polish: matrix + PollOption sweep + Pricing copy honesty)  
-**Source of truth:** `audits/remediation-plan.md` for the historical snapshot table, plus this file for remaining work.
+**Source of truth:** `audits/remediation-plan-ws1-ws4-historical.md` for the historical snapshot table, plus this file for remaining work.
 
 ## Executive Status
 
 | Workstream | Status | Completed | Outstanding |
 |---|---|---|---|
-| WS1-WS4 | Done / mostly done | See earlier remediation snapshots. | As listed in `audits/remediation-plan.md`. |
+| WS1-WS4 | Done / mostly done | See earlier remediation snapshots. | As listed in `audits/remediation-plan-ws1-ws4-historical.md`. |
 | WS5: Frontend dedupe | Done | Session types; `useApiQuery`; `PollOption` sweep on Join/Dashboard/template + slider helpers. | None. |
 | WS6: Plan parity | Done | `GET /api/plans/catalog`; `enrichPricingMatrix` + `PRICING_MATRIX_BASE` drive quota-backed matrix rows; SEO/hero/FAQ/CTA no longer imply unlimited free participants; optional price metadata and row provenance tags are now wired. | Optional: configure live Stripe price IDs / cents values in Cloudflare env once production prices are final. |
 
@@ -40,7 +40,7 @@ relates_to:
 
 - The current WS5/WS6 items are closed from an audit-tracking perspective.
 - The remaining work is production configuration/product validation, not code plumbing.
-- Keep WS1-WS4 references in `audits/remediation-plan.md` as the historical baseline unless new findings reopen them.
+- Keep WS1-WS4 references in `audits/remediation-plan-ws1-ws4-historical.md` as the historical baseline unless new findings reopen them.
 
 ## Recommended Next Execution Order
 

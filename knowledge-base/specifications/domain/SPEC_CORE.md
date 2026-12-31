@@ -54,7 +54,7 @@ Diagrams + constraint list = **intent**; **code wins** on conflict until a spec 
 | I4 | **Secrets** not in `wrangler.toml` / git — Pages secrets + CI ([[SPEC_DEPLOYMENT.md]]). |
 | I5 | **Numeric rate limits** in prose are **targets** — verify in middleware code. |
 
-**Pre-build (scope, spike, gates):** canonical tables live in **[includes/PREBUILD_AND_DELIVERY.md](includes/PREBUILD_AND_DELIVERY.md)** — read before expanding surface area beyond one vertical slice.
+**Pre-build (scope, spike, gates):** canonical tables live in **[../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md](../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md)** — read before expanding surface area beyond one vertical slice.
 
 ## Overview
 Qesto is a real-time interactive session platform (Mentimeter-style) built on Cloudflare Workers, D1, and Durable Objects. Teams create question-driven sessions with AI-powered insights. **Core insight**: Stateless DRAFT API → stateful LIVE WebSocket via Durable Objects.

@@ -1,10 +1,13 @@
 # Refactoring Remediation & Maintainability Plan — Qesto
 
-**Companion to:** [`REFACTORING_AUDIT.md`](./REFACTORING_AUDIT.md)
+**Companion to:** [`REFACTORING_AUDIT.md`](REFACTORING_AUDIT_2026-07-08.md)
 **Date:** 2026-06-28
-**ADRs:** [ADR-0068](./knowledge-base/adr/ADR-0068-workers-ai-gateway-facade.md) ·
-[ADR-0069](./knowledge-base/adr/ADR-0069-route-service-repository-layering.md) ·
-[ADR-0070](./knowledge-base/adr/ADR-0070-single-error-response-builder.md)
+
+> Historical WS1–WS4 plan (renamed to avoid a case-insensitive filename collision): [`remediation-plan-ws1-ws4-historical.md`](./remediation-plan-ws1-ws4-historical.md).
+> Companion audit currently in-tree: [`REFACTORING_AUDIT_2026-07-08.md`](./REFACTORING_AUDIT_2026-07-08.md) (later re-audit; the June 28 `REFACTORING_AUDIT.md` filename is no longer present).
+**ADRs:** [ADR-0068](../../adr/ADR-0068-workers-ai-gateway-facade.md) ·
+[ADR-0069](../../adr/ADR-0069-route-service-repository-layering.md) ·
+[ADR-0070](../../adr/ADR-0070-single-error-response-builder.md)
 
 ## Why this plan
 
@@ -79,7 +82,7 @@ stories; add a gate where a pattern is worth freezing (e.g. a route-file size ra
 
 `quality-gates · audit` is **red repo-wide on `main`** — a known block, tracked as
 `OPS-CI-RUNNER-01` (P0, *Blocked: GitHub billing*) in
-[`BACKLOG_ACTIVE.md`](./knowledge-base/product/backlog/BACKLOG_ACTIVE.md) and
+[`BACKLOG_ACTIVE.md`](../../product/backlog/BACKLOG_ACTIVE.md) and
 `CI_RUNNER_STATUS_2026_06_19.md`. A ratchet in a red pipeline protects nothing. **Unblocking CI is
 P0-before-P0;** until then these gates are enforced via the local pre-push hook
 (`ops/git-hooks` → `quality-gates.sh`) and `npm run check:rc`.
@@ -119,7 +122,7 @@ High/Medium items as GitHub issues for future release trains.
 
 ### Deferred — file as GitHub issues
 
-See [`docs/refactoring-deferred-issues.md`](./docs/refactoring-deferred-issues.md) for ready-to-file issue bodies (8 items covering all remaining High/Medium/Low findings). GitHub issue creation requires repo `issues:write` — not available in the cloud agent token; maintainers should file from that doc.
+See [`docs/refactoring-deferred-issues.md`](../../../docs/refactoring-deferred-issues.md) for ready-to-file issue bodies (8 items covering all remaining High/Medium/Low findings). GitHub issue creation requires repo `issues:write` — not available in the cloud agent token; maintainers should file from that doc.
 
 ## RT-02 burn-down pass — 2026-07-01 (continued)
 

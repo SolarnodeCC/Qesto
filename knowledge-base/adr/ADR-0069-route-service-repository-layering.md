@@ -14,7 +14,7 @@ relates_to: REFACTORING_AUDIT, ADR-0070
 Accepted (2026-06-28). Establishes `functions/api/repositories/` as the home for D1 access and adds a
 CI ratchet (`scripts/check-d1-access.mjs`) to stop new inline queries in route handlers. Implements
 the High findings "D1 access is overwhelmingly inline" and "God route files" from
-[`REFACTORING_AUDIT.md`](../../REFACTORING_AUDIT.md).
+[`REFACTORING_AUDIT.md`](../quality/audits/REFACTORING_AUDIT_2026-07-08.md).
 
 ## Context
 

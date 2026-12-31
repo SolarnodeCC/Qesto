@@ -33,7 +33,7 @@ _Repository hub: [Documentation map](../README.md)._
 ## Doc contract
 SQL + key patterns = **persistence contract**; **migrations + code** win on column/null quirks until spec updated.
 
-**Retention intent (pre-build):** [includes/PREBUILD_AND_DELIVERY.md#retention-and-deletion-intent](includes/PREBUILD_AND_DELIVERY.md#retention-and-deletion-intent) — align TTLs and purge jobs with this table.
+**Retention intent (pre-build):** [../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#retention-and-deletion-intent](../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#retention-and-deletion-intent) — align TTLs and purge jobs with this table.
 
 ## Readers (multi-lens · **Architect** = **Primary** for integrity)
 

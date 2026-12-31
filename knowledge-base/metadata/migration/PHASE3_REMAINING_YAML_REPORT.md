@@ -191,7 +191,7 @@ This completes the full knowledge-base migration with standardized metadata head
     - Tags: audit, coverage-matrix, summary, statistics
     - Relates_to: REMEDIATION_PLAN
 
-15. ✅ **quality/audits/remediation-plan.md** — Audit remediation roadmap
+15. ✅ **quality/audits/remediation-plan-ws1-ws4-historical.md** — Audit remediation roadmap
     - Tags: remediation, action-items, priorities, timeline
     - Relates_to: All audit files, BACKLOG_P1, ROADMAP_FULL
 

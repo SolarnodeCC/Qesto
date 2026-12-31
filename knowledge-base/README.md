@@ -206,7 +206,7 @@ tags:
 4. Monitoring: [Observability](./operations/monitoring/)
 
 ### Security / Compliance
-1. Start: [Security Policy](./security/SECURITY_FULL.md)
+1. Start: [Security baseline](./security/SECURITY_BASELINE.md) then [Security Policy](./security/SECURITY_FULL.md)
 2. Governance: [Database Governance](./governance/DATABASE_GOVERNANCE.md)
 3. Rotation procedures: [Secret Runbook](./operations/incidents/SECRET_RUNBOOK.md)
 4. Audit findings: [Quality Audits](./quality/audits/)

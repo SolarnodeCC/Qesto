@@ -486,6 +486,6 @@ return json(results.map(r => ({ file: r.metadata.doc_id, excerpt: r.metadata.con
 ## See Also
 
 - [KB Embedding Script](./KB_EMBEDDING_PHASE1.md)
-- [Vectorize Setup](./VECTORIZE_SETUP.md)
+- [Vectorize Setup](VECTORIZE_INDEX_SETUP.md)
 - [Cloudflare Access Policy](./CF_ACCESS_SETUP.md)
-- [Knowledge-Base Structure](../knowledge-base/README.md)
+- [Knowledge-Base Structure](../../README.md)
