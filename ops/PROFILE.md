@@ -61,7 +61,7 @@ Operations profile covers:
 
 ## References
 
-- **Deployment**: [knowledge-base/operations/DEPLOYMENT.md](../knowledge-base/operations/DEPLOYMENT.md)
+- **Deployment**: [knowledge-base/operations/DEPLOYMENT.md](../knowledge-base/specifications/domain/SPEC_DEPLOYMENT.md)
 - **Secrets Rotation**: [.claude/skills/devops/SKILL.md](../.claude/skills/devops/SKILL.md#secrets-rotation)
 - **Wrangler Config**: [wrangler.toml](../wrangler.toml)
 - **CI Workflows**: [.github/workflows/](../.github/workflows/)

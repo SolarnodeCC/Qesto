@@ -21,9 +21,11 @@ Security policy, data governance, compliance audits, and operational procedures.
 
 ## Contents
 
+- **[SECURITY_BASELINE.md](./SECURITY_BASELINE.md)** — **current** posture pointer + supersession map
 - **[SECURITY_FULL.md](./SECURITY_FULL.md)** — Security policy and requirements
 - **[SECRET_ROTATION_POLICY.md](./SECRET_ROTATION_POLICY.md)** — Credential rotation procedures
-- **[PHASE4_AUDIT.md](./PHASE4_AUDIT.md)** — Security audit findings
+- **[SECURITY_AUDIT_2026-08-12.md](./SECURITY_AUDIT_2026-08-12.md)** — latest full-stack audit (remediated)
+- **[PHASE4_AUDIT.md](./PHASE4_AUDIT.md)** — historical phase audit
 
 ## Related
 

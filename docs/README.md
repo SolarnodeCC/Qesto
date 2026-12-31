@@ -13,13 +13,13 @@
 | [agent-native-standard.md](./agent-native-standard.md) | Jankurai / agent-native policy (vendored) |
 | [release.md](./release.md) | Release checklist → [RELEASE_GUIDE](../knowledge-base/product/releases/RELEASE_GUIDE.md) |
 
-## Build artefact (not prose docs)
+## Design tokens (retired JSON pipeline)
 
-| Path | Purpose |
-|------|---------|
-| [spec/design-tokens.json](./spec/design-tokens.json) | Source of truth for `npm run tokens:build` → `src/ui/tokens.ts` |
+The former `docs/spec/design-tokens.json` → `src/ui/tokens.ts` generator was **retired in 2026-07**.
+Live tokens are hand-authored in `src/styles.css` (`@theme`) and `src/styles/tokens.css`.
 
-See [DESIGN_TOKENS_README](../knowledge-base/specifications/domain/DESIGN_TOKENS_README.md) for token governance.
+See [DESIGN_TOKENS_README](../knowledge-base/specifications/domain/DESIGN_TOKENS_README.md) and
+[SPEC_DESIGN_SYSTEM_OVERVIEW](../knowledge-base/specifications/domain/SPEC_DESIGN_SYSTEM_OVERVIEW.md).
 
 ## Migrated locations (2026-06)
 

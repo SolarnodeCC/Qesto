@@ -1,8 +1,8 @@
 ---
-id: AUDIT-REMEDIATION_PLAN
+id: AUDIT-REMEDIATION_PLAN_WS1_WS4_HISTORICAL
 type: audit
 category: quality
-status: active
+status: archived
 version: 1.0
 created: 2026-04-20
 updated: 2026-05-11
@@ -13,6 +13,9 @@ tags:
 relates_to:
   - REMEDIATION_PLAN
 ---
+> **ARCHIVED (historical WS1–WS4 baseline).** Active CI-ratchet plan: [`REMEDIATION_PLAN.md`](./REMEDIATION_PLAN.md). Do not use this file for new work.
+
+
 
 # Audit Remediation Plan — Dependency-Safe Execution
 

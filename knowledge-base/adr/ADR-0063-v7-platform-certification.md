@@ -61,8 +61,8 @@ v7.0 is certified GA on the following evidence, surfaced at
 | Pentest #3 (v5.0 platform) | `pentest3: 'complete'` | prior cycle |
 | Cross-tenant isolation proof (federation + aggregation + egress) | `isolationProof: 'verified'` — `QA-CONNECT-SCALE-01`: 5 tenants × 50k × 100 queries, zero leakage | [ADR-0062](./ADR-0062-federation-trust-isolation-model.md) |
 | SOC 2 Type II | `soc2Type2: 'closed'` + `soc2AnnualEvidence: '2026'` | [`SOC2_ANNUAL_EVIDENCE_2026.md`](../security/SOC2_ANNUAL_EVIDENCE_2026.md) |
-| DR drill (S98, pre-GA) | `drDrillRtoHours: 2` | [`DR_DRILL_ANNUAL_V7_2026.md`](../operations/DR_DRILL_ANNUAL_V7_2026.md) |
-| WCAG AAA (bounded) | `aaaConformance: 'partial'` | [`AAA_CONFORMANCE_S98.md`](../quality/accessibility/AAA_CONFORMANCE_S98.md) |
+| DR drill (S98, pre-GA) | `drDrillRtoHours: 2` | [`DR_DRILL_ANNUAL_V7_2026.md`](../operations/DR_DRILL_V7_2026.md) |
+| WCAG AAA (bounded) | `aaaConformance: 'partial'` | [`AAA_CONFORMANCE_S98.md`](../operations/WCAG_AAA_REATTEST_V70_S98.md) |
 | FedRAMP Moderate | `fedRampAto: 'path_documented'` | ADR-0052, [`FEDRAMP_ATO_FULL_PATH.md`](../security/FEDRAMP_ATO_FULL_PATH.md) |
 | Sovereign tenant tier | `sovereignTier: 'available'` | ADR-0052, ADR-0062 (sovereign exclusion from federation) |
 
@@ -123,7 +123,7 @@ surface via `Sunset-Date` headers (continuing the v1/v4/v5 precedent).
 ### 4. Annual DR drill at GA cadence (`DR-DRILL-ANNUAL-V7-01`)
 
 The DR drill is run in **S98** (not the GA sprint — same discipline as v6.0's S89/S90 split) and
-dispositioned for GA in [`DR_DRILL_ANNUAL_V7_2026.md`](../operations/DR_DRILL_ANNUAL_V7_2026.md),
+dispositioned for GA in [`DR_DRILL_ANNUAL_V7_2026.md`](../operations/DR_DRILL_V7_2026.md),
 establishing **RTO ≤ 2h**. It carries any prior-cycle open gaps (R2 snapshot cadence, D1 restore
 escalation path) forward with explicit GA disposition and owners. The next full drill is **pre-v8.0**.
 

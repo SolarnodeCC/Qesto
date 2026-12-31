@@ -33,7 +33,7 @@ _Repository hub: [Documentation map](../README.md)._
 ## Doc contract
 Route + hook tables = **UI navigation**; **code (`src/`)** wins on prop names until spec PR merges.
 
-**Pre-build:** what UI to build first follows product slice in [includes/PREBUILD_AND_DELIVERY.md](includes/PREBUILD_AND_DELIVERY.md).
+**Pre-build:** what UI to build first follows product slice in [../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md](../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md).
 
 ## Readers (multi-lens · **Architect** = **Primary** for surfaces)
 

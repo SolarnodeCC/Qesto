@@ -31,7 +31,7 @@ _Repository hub: [Documentation map](../README.md)._
 ## Doc contract
 Commands + `wrangler` excerpts = **targets**; **wrangler.toml + CI YAML in repo** win on exact keys/paths.
 
-**Pre-build:** environments matrix, CI gates, golden local path, and prod blockers are summarized in **[includes/PREBUILD_AND_DELIVERY.md](includes/PREBUILD_AND_DELIVERY.md)** (link from [INDEX.md](INDEX.md) “Before you start building”).
+**Pre-build:** environments matrix, CI gates, golden local path, and prod blockers are summarized in **[../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md](../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md)** (link from [INDEX.md](../SPEC_INDEX.md) “Before you start building”).
 
 ## Readers (multi-lens · **Architect** = **Primary** for blast radius)
 

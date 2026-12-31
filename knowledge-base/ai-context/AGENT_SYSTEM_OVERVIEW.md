@@ -18,7 +18,7 @@ relates_to:
 
 # Qesto — Codex Project Guide
 
-**Documentation map:** [`/knowledge-base/README.md`](./knowledge-base/README.md) — navigation by role (PO, backend, frontend, devops, security, AI).
+**Documentation map:** [`/knowledge-base/README.md`](../README.md) — navigation by role (PO, backend, frontend, devops, security, AI).
 
 **AI Agent & Skill Governance:** See [`/knowledge-base/ai-context/`](./knowledge-base/ai-context/) for agent system overview, skill templates, and research decisions.
 

@@ -1,5 +1,7 @@
 # Security Audit Report: Qesto
 
+> **Latest full-stack audit** (as of the baseline map). Current posture index: [`SECURITY_BASELINE.md`](./SECURITY_BASELINE.md).
+
 **Review Date**: 2026-08-12
 **Scope**: Extended full-stack review of the Cloudflare-native application — edge API (`functions/api/`, ~62k LOC across 80+ route modules), Durable Object realtime layer, auth/session/SSO/impersonation, Stripe billing + webhooks, outbound webhooks, public API + embed widget planes, Workers AI pipeline, storage access patterns, frontend (`src/`, ~40k LOC), and deploy configuration.
 **Stack**: Cloudflare Workers/Pages, Hono, D1, KV, Durable Objects, Workers AI, Vectorize, Stripe, Resend.

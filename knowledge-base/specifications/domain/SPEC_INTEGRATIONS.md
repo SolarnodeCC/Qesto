@@ -31,7 +31,7 @@ _Repository hub: [Documentation map](../README.md)._
 ## Doc contract
 Flows + env names = **integration intent**; **vendor docs + code** win on API version/payload details.
 
-**Pre-build:** Stripe + webhook gates → [includes/PREBUILD_AND_DELIVERY.md#pre-production-gates](includes/PREBUILD_AND_DELIVERY.md#pre-production-gates).
+**Pre-build:** Stripe + webhook gates → [../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#pre-production-gates](../../metadata/spec-includes/PREBUILD_AND_DELIVERY.md#pre-production-gates).
 
 ## Readers (multi-lens · **Architect** = **Primary** for trust)
 

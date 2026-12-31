@@ -14,7 +14,7 @@ relates_to: REFACTORING_AUDIT, ADR-0069
 Accepted (2026-06-28). Establishes `errorResponse()` in `functions/api/lib/error-handler.ts` as the
 one way to build API error responses and adds a CI ratchet (`scripts/check-error-response.mjs`).
 Implements the finding "Error responses reinvented 610×" from
-[`REFACTORING_AUDIT.md`](../../REFACTORING_AUDIT.md).
+[`REFACTORING_AUDIT.md`](../quality/audits/REFACTORING_AUDIT_2026-07-08.md).
 
 ## Context
 

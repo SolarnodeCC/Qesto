@@ -14,7 +14,7 @@ relates_to: ADR-042, REFACTORING_AUDIT, AI_EVAL_BASELINE
 Accepted (2026-06-28). Establishes `functions/api/lib/ai/ai-gateway.ts` as the single entry point
 for Workers AI inference and adds a CI ratchet (`scripts/check-ai-gateway.mjs`) to enforce it.
 Implements the High finding "Workers AI calls bypass the gateway wrapper" from
-[`REFACTORING_AUDIT.md`](../../REFACTORING_AUDIT.md). Extends [`ADR-042`](./ADR-042-cloudflare-capability-expansion.md)
+[`REFACTORING_AUDIT.md`](../quality/audits/REFACTORING_AUDIT_2026-07-08.md). Extends [`ADR-042`](./ADR-042-cloudflare-capability-expansion.md)
 (AI Gateway, Phase 1.1).
 
 ## Context

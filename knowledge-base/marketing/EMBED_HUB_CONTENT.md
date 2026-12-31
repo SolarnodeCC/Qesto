@@ -67,7 +67,7 @@ Paste this one-line script into your website, course platform, or LMS:
 <script src="https://embed.qesto.io/widget.js" data-session-id="..." data-token="..." data-origin="https://yoursite.com"></script>
 ```
 
-Real token contract defined in [ADR-0050](../adr/ADR-0050-Embeddable-SDK-Auth-Widget-Origin-Sandboxing.md). Headless SDK also available for custom UI.
+Real token contract defined in [ADR-0050](../adr/ADR-0050-embeddable-sdk-auth-widget-origin-sandboxing.md). Headless SDK also available for custom UI.
 
 ### Step 3: Go Live
 Participants join with a code. Responses appear on your page in realtime. You stay in control; Qesto handles the rest.

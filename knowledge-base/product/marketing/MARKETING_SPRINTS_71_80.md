@@ -24,7 +24,7 @@ relates_to:
 
 _Master plan: v3.0–v4.2 GTM execution (10 sprints, 130–160 pts/sprint across Marketing, Growth, and Sales Enablement)._
 
-_Created_: 2026-05-27 (UTC) | _Aligned to_: [`SPRINT60_70_PLAN.md`](./knowledge-base/product/planning/SPRINT60_70_PLAN.md), Market Pulse integration (anonymity, GDPR, 50k scale, Zoom events, AI coach)
+_Created_: 2026-05-27 (UTC) | _Aligned to_: [`SPRINT60_70_PLAN.md`](../planning/SPRINT60_70_PLAN.md), Market Pulse integration (anonymity, GDPR, 50k scale, Zoom events, AI coach)
 
 ---
 
@@ -283,7 +283,7 @@ _All marketing work lives in `docs/` or public `src/pages/`. Update this at spri
 
 ## Skill Loading & Guardrails
 
-**Load skill** [`marketing.md`](/.claude/skills/marketing.md) before each sprint task.
+**Load skill** [`marketing.md`](../../../.claude/skills/marketing/SKILL.md) before each sprint task.
 
 **Apply guardrails**:
 1. **No fabricated claims**: All competitor page claims backed by visible evidence (G2 reviews, public docs, pricing pages).
@@ -306,12 +306,12 @@ _All marketing work lives in `docs/` or public `src/pages/`. Update this at spri
 
 ## See Also
 
-- [`marketing.md`](/.claude/skills/marketing.md) — L2 marketing skill (copywriting, email-sequence, competitor-alternatives, sales-enablement, content-strategy, cold-email)
-- [`CLAUDE.md`](/CLAUDE.md) — Qesto L1 context + hard rules
-- [`SPRINT60_70_PLAN.md`](./knowledge-base/product/planning/SPRINT60_70_PLAN.md) — main platform roadmap S60–S70
-- [`BACKLOG_MASTER.md`](./knowledge-base/product/backlog/BACKLOG_MASTER.md) — product backlog (ICP research items, competitor positioning references)
-- [`ROADMAP_FULL.md`](./knowledge-base/product/roadmap/ROADMAP_FULL.md) — v3.0–v4.2 release targets
-- Market Pulse integration: [`MARKET_PULSE_INTEGRATION_2026-05-19.md`](./knowledge-base/product/backlog/research/MARKET_PULSE_INTEGRATION_2026-05-19.md)
+- [`marketing.md`](../../../.claude/skills/marketing/SKILL.md) — L2 marketing skill (copywriting, email-sequence, competitor-alternatives, sales-enablement, content-strategy, cold-email)
+- [`CLAUDE.md`](../../../CLAUDE.md) — Qesto L1 context + hard rules
+- [`SPRINT60_70_PLAN.md`](../planning/SPRINT60_70_PLAN.md) — main platform roadmap S60–S70
+- [`BACKLOG_MASTER.md`](../backlog/BACKLOG_MASTER.md) — product backlog (ICP research items, competitor positioning references)
+- [`ROADMAP_FULL.md`](../roadmap/ROADMAP_FULL.md) — v3.0–v4.2 release targets
+- Market Pulse integration: [`MARKET_PULSE_INTEGRATION_2026-05-19.md`](../research/MARKET_PULSE_INTEGRATION_2026-05-19.md)
 
 ---
 

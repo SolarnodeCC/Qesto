@@ -171,7 +171,7 @@ If the design-partner validation spike collects **fewer than 3 committed partner
 
 - `tsc --noEmit` clean · Vitest green · `npm run build` green · `check:i18n` green (if I18N-STUDIO-01 committed).
 - **RC soak:** 24h continuous load <5% latency variance; DO uptime ≥99.9%; no cross-session leakage.
-- **DR drill:** RTO ≤ 2h measured end-to-end (failover + restore); documented in [`knowledge-base/operations/reliability/DR_DRILL_S98.md`](../../operations/reliability/DR_DRILL_S98.md).
+- **DR drill:** RTO ≤ 2h measured end-to-end (failover + restore); documented in [`knowledge-base/operations/reliability/DR_DRILL_S98.md`](../../operations/DR_DRILL_V7_2026.md).
 - **WCAG AAA:** axe scan 0 violations on REACTIONS / PULSE / STUDIO / CONNECT federation surfaces; keyboard nav + screen-reader coverage on ≥2 new surfaces.
 - **Feature flags:** `BETA_XR_ENABLED` defaults to `"false"` (wrangler.toml `[vars]`); no GA feature gate; when off, inbound `xr_avatar_sync` is fully inert (no broadcast, no AE event) and `'xr'` is absent from `init.data.features[]`.
 
@@ -181,7 +181,7 @@ If the design-partner validation spike collects **fewer than 3 committed partner
 
 **Version number:** `7.0.0-rc.2` (bump from `7.0.0-rc.1` shipped in S97).  
 **Platform `/api/platform/version`:** Returns `7.0.0-rc.2`.  
-**Release notes location:** [`v7.0.0-rc2.md`](./v7.0.0-rc2.md) (produced at sprint closeout, summarizes S98 soak improvements + XR beta addition if go-decision).  
+**Release notes location:** [`v7.0.0-rc2.md`](v7.0.0-rc.md) (produced at sprint closeout, summarizes S98 soak improvements + XR beta addition if go-decision).  
 **Platform RELEASES:** Add entry `{ version: '7.0.0-rc.2', shipped_date: '2026-10-20', notes: 'RC soak hardening + XR beta feature-flagged (conditional on kill-gate pass)' }`.
 
 ---
@@ -200,10 +200,10 @@ If the design-partner validation spike collects **fewer than 3 committed partner
 | Deliverable | Owner | Location |
 |---|---|---|
 | XR demand-validation results + kill recommendation | Market Research | [`knowledge-base/product/research/XR_DESIGN_PARTNER_VALIDATION.md`](../research/XR_DESIGN_PARTNER_VALIDATION.md) |
-| RC soak evidence (latency, uptime, error-rate log) | E2E Tester | [`knowledge-base/operations/reliability/RC_SOAK_S98.md`](../../operations/reliability/RC_SOAK_S98.md) |
-| DR drill RTO ≤ 2h proof | DevOps | [`knowledge-base/operations/reliability/DR_DRILL_S98.md`](../../operations/reliability/DR_DRILL_S98.md) |
-| WCAG AAA re-attest report | E2E Tester | [`knowledge-base/quality/WCAG_AAA_ATTEST_S98.md`](../../quality/WCAG_AAA_ATTEST_S98.md) |
-| Release notes (v7.0.0-rc2) | PO | [`v7.0.0-rc2.md`](./v7.0.0-rc2.md) |
+| RC soak evidence (latency, uptime, error-rate log) | E2E Tester | [`knowledge-base/operations/reliability/RC_SOAK_S98.md`](../../operations/V70_RC_SOAK_EVIDENCE.md) |
+| DR drill RTO ≤ 2h proof | DevOps | [`knowledge-base/operations/reliability/DR_DRILL_S98.md`](../../operations/DR_DRILL_V7_2026.md) |
+| WCAG AAA re-attest report | E2E Tester | [`knowledge-base/quality/WCAG_AAA_ATTEST_S98.md`](../../operations/WCAG_AAA_REATTEST_V70_S98.md) |
+| Release notes (v7.0.0-rc2) | PO | [`v7.0.0-rc2.md`](v7.0.0-rc.md) |
 | Sprint 98 closeout summary | PO | Update top of [`knowledge-base/product/backlog/BACKLOG_MASTER.md`](../backlog/BACKLOG_MASTER.md) with rolling-update bullet |
 
 ---

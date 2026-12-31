@@ -441,5 +441,5 @@ _*STAGE-FOUNDATION-01 attributed to Stream B handoff in S84._
 - Infra plan: [`SPRINT81_90_INFRA_PLAN.md`](./SPRINT81_90_INFRA_PLAN.md)
 - Marketing copy gates: [`MARKETING_SPRINTS_81_90.md`](../marketing/MARKETING_SPRINTS_81_90.md)
 - i18n key plan: [`I18N_SPRINT_81_90_PLAN.md`](./I18N_SPRINT_81_90_PLAN.md)
-- Accessibility record: [`docs/A11Y_FULL.md`](../../../docs/A11Y_FULL.md)
+- Accessibility record: [`docs/A11Y_FULL.md`](../../quality/accessibility/A11Y_FULL.md)
 - Backlog: [`BACKLOG_MASTER.md`](../backlog/BACKLOG_MASTER.md)

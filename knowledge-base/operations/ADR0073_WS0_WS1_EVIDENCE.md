@@ -29,9 +29,9 @@ relates_to:
 
 | AC | Evidence |
 |----|----------|
-| ADR with layered model + binding registry | [`ADR-0073`](../../adr/ADR-0073-atomic-rate-limiting-workers-api.md) — status **Accepted** |
-| Ops runbook | [`RATE_LIMIT_BINDINGS_SETUP.md`](../deployment/RATE_LIMIT_BINDINGS_SETUP.md) |
-| Build workstreams | [`ADR0073_ATOMIC_RL_WORKSTREAMS.md`](../../product/planning/ADR0073_ATOMIC_RL_WORKSTREAMS.md) |
+| ADR with layered model + binding registry | [`ADR-0073`](../adr/ADR-0073-atomic-rate-limiting-workers-api.md) — status **Accepted** |
+| Ops runbook | [`RATE_LIMIT_BINDINGS_SETUP.md`](deployment/RATE_LIMIT_BINDINGS_SETUP.md) |
+| Build workstreams | [`ADR0073_ATOMIC_RL_WORKSTREAMS.md`](../product/planning/ADR0073_ATOMIC_RL_WORKSTREAMS.md) |
 | Stories promoted into backlog train table | [[BACKLOG_ACTIVE]] RT-02 addendum “ADR-0073 Train A” |
 
 **Deciders recorded on ADR:** architect, backend, devops, security. Acceptance closes the Proposed → Accepted gate so Train A implementation is authorized.

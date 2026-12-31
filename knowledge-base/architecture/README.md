@@ -21,7 +21,7 @@ Technical overview, system diagrams, and design principles for Qesto.
 
 ## Contents
 
-- **[ARCHITECTURE.md](./ARCHITECTURE.md)** — Core system architecture
+- **[ARCHITECTURE.md](./ARCHITECTURE.md)** — Core system architecture (**canonical**; `docs/architecture.md` is an agent short-path only)
 - **[CLOUDFLARE_WORKERS_OPTIMIZATION.md](./CLOUDFLARE_WORKERS_OPTIMIZATION.md)** — Edge runtime optimization
 - **[DESIGN_GRID_GUIDE.md](./DESIGN_GRID_GUIDE.md)** — UI grid and layout system
 
